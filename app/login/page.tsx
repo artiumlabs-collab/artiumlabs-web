@@ -36,14 +36,23 @@ export default function LoginPage() {
 
     // 2. Consultar el rol y el tenant_id en tu tabla personalizada 'users'
     const userId = authData.user?.id
+    
+    // Cambiamos .single() por .maybeSingle() para evitar el error 406 si no lo encuentra de inmediato
     const { data: userData, error: userError } = await supabase
       .from('users')
       .select('role, tenant_id')
       .eq('id', userId)
-      .single()
+      .maybeSingle()
 
-    if (userError || !userData) {
-      setErrorMsg('El usuario autenticado no está registrado en el sistema del hotel.')
+    if (userError) {
+      console.error('Error de Supabase:', userError.message)
+      setErrorMsg('Error al consultar el perfil de usuario: ' + userError.message)
+      setLoading(false)
+      return
+    }
+
+    if (!userData) {
+      setErrorMsg('El usuario autenticado no está registrado en la tabla pública "users" con el ID: ' + userId)
       setLoading(false)
       return
     }
