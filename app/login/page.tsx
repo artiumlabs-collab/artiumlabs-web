@@ -52,7 +52,8 @@ export default function LoginPage() {
     }
 
     if (!userData) {
-      setErrorMsg('El usuario autenticado no está registrado en la tabla pública "users" con el ID: ' + userId)
+      // Mensaje seguro y limpio para producción
+      setErrorMsg('Credenciales válidas, pero el usuario no está asociado a ningún perfil en el sistema.')
       setLoading(false)
       return
     }
