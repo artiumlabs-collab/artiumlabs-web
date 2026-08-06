@@ -10,6 +10,7 @@ const supabase = createClient(
 )
 
 interface UserData {
+  id?: string
   full_name: string
   role: string
   tenant_id: string
@@ -58,7 +59,6 @@ export default function InventoryDashboardPage() {
   const router = useRouter()
 
   const loadInventoryData = useCallback(async (tenantId: string) => {
-    // 1. Cargar Almacenes
     const { data: whData } = await supabase
       .from('warehouses')
       .select('*')
@@ -66,7 +66,6 @@ export default function InventoryDashboardPage() {
 
     setWarehouses((whData as Warehouse[]) || [])
 
-    // 2. Cargar Catálogo de ítems
     const { data: itemsData } = await supabase
       .from('inventory_items')
       .select('*')
@@ -74,7 +73,6 @@ export default function InventoryDashboardPage() {
 
     setItems((itemsData as InventoryItem[]) || [])
 
-    // 3. Cargar Stock actual por almacén
     const { data: stockData } = await supabase
       .from('warehouse_stocks')
       .select('id, quantity, warehouses(name, department_type), inventory_items(name, category, unit, average_cost)')
@@ -110,11 +108,10 @@ export default function InventoryDashboardPage() {
     init()
   }, [router, loadInventoryData])
 
-  const sessionUserId = (u: any) => {
+  const sessionUserId = (u: UserData | null) => {
     return u?.id || null
   }
 
-  // Registrar un movimiento de inventario y actualizar el stock
   const handleMovementSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user) return
@@ -130,7 +127,6 @@ export default function InventoryDashboardPage() {
     try {
       const totalCost = qty * cost
 
-      // 1. Registrar el movimiento en 'inventory_movements'
       const { error: movError } = await supabase
         .from('inventory_movements')
         .insert({
@@ -147,7 +143,6 @@ export default function InventoryDashboardPage() {
 
       if (movError) throw movError
 
-      // 2. Actualizar o crear el registro en 'warehouse_stocks'
       const { data: existingStock } = await supabase
         .from('warehouse_stocks')
         .select('id, quantity')
@@ -191,7 +186,7 @@ export default function InventoryDashboardPage() {
     return (
       <div className={`min-h-screen flex items-center justify-center transition-colors duration-500 ${darkMode ? 'bg-[#030712] text-white' : 'bg-slate-100 text-slate-800'}`}>
         <div className="flex flex-col items-center space-y-3">
-          <div className="w-10 h-10 border-4 border-indigo-400 border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border-4 border-blue-400 border-t-transparent rounded-full animate-spin" />
           <p className="text-sm font-medium tracking-wide">Cargando inventarios y almacenes...</p>
         </div>
       </div>
@@ -201,16 +196,16 @@ export default function InventoryDashboardPage() {
   return (
     <div className={`min-h-screen transition-colors duration-500 p-4 sm:p-8 relative overflow-hidden ${darkMode ? 'bg-[#030712] text-white' : 'bg-slate-50 text-slate-900'}`}>
       
-      {/* Fondo ambiental dinámico */}
-      <div className={`absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full blur-[140px] pointer-events-none transition-all duration-700 ${darkMode ? 'bg-indigo-900/10' : 'bg-indigo-300/30'}`} />
-      <div className={`absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full blur-[160px] pointer-events-none transition-all duration-700 ${darkMode ? 'bg-emerald-900/10' : 'bg-emerald-300/20'}`} />
+      {/* Fondo Ambiental Dinámico de Lujo */}
+      <div className={`absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full blur-[140px] pointer-events-none transition-all duration-700 ${darkMode ? 'bg-blue-900/10' : 'bg-blue-300/35'}`} />
+      <div className={`absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full blur-[160px] pointer-events-none transition-all duration-700 ${darkMode ? 'bg-emerald-900/10' : 'bg-emerald-300/25'}`} />
 
       <div className="relative z-10 max-w-7xl mx-auto space-y-8">
         
         {/* Cabecera / Header Glassmorphism */}
         <header className={`flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6 rounded-3xl backdrop-blur-2xl border transition-all duration-500 shadow-xl ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white/70 border-slate-200/80 shadow-slate-200/50'}`}>
           <div className="flex items-center space-x-4">
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-md ${darkMode ? 'bg-gradient-to-tr from-indigo-600 to-emerald-500 text-white' : 'bg-gradient-to-tr from-indigo-500 to-emerald-400 text-white'}`}>
+            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-md ${darkMode ? 'bg-gradient-to-tr from-blue-600 to-emerald-500 text-white' : 'bg-gradient-to-tr from-blue-500 to-emerald-400 text-white'}`}>
               📦
             </div>
             <div>
@@ -248,13 +243,13 @@ export default function InventoryDashboardPage() {
           </div>
         </header>
 
-        {/* Pestañas de Navegación */}
+        {/* Pestañas de Navegación Estilo Glass */}
         <div className={`flex flex-wrap gap-2 p-1.5 rounded-2xl backdrop-blur-xl border transition-all duration-500 ${darkMode ? 'bg-white/[0.02] border-white/10' : 'bg-slate-200/60 border-slate-200'}`}>
           <button 
             onClick={() => setActiveTab('stocks')}
             className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-300 ${
               activeTab === 'stocks' 
-                ? (darkMode ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25' : 'bg-indigo-500 text-white shadow-md shadow-indigo-500/20')
+                ? (darkMode ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25' : 'bg-blue-500 text-white shadow-md shadow-blue-500/20')
                 : (darkMode ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50')
             }`}
           >
@@ -264,7 +259,7 @@ export default function InventoryDashboardPage() {
             onClick={() => setActiveTab('items')}
             className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-300 ${
               activeTab === 'items' 
-                ? (darkMode ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25' : 'bg-indigo-500 text-white shadow-md shadow-indigo-500/20')
+                ? (darkMode ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25' : 'bg-blue-500 text-white shadow-md shadow-blue-500/20')
                 : (darkMode ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50')
             }`}
           >
@@ -274,11 +269,11 @@ export default function InventoryDashboardPage() {
             onClick={() => setActiveTab('movement')}
             className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-300 ${
               activeTab === 'movement' 
-                ? (darkMode ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25' : 'bg-indigo-500 text-white shadow-md shadow-indigo-500/20')
+                ? (darkMode ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25' : 'bg-blue-500 text-white shadow-md shadow-blue-500/20')
                 : (darkMode ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50')
             }`}
           >
-            ➕ Registrar Movimiento
+            ➕ Registrar Movimiento / Compra
           </button>
         </div>
 
@@ -307,7 +302,7 @@ export default function InventoryDashboardPage() {
                     <tbody className="divide-y divide-slate-200/40 dark:divide-white/5 text-sm">
                       {stocks.map((st) => (
                         <tr key={st.id} className={`transition-colors ${darkMode ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50'}`}>
-                          <td className="p-4 font-bold text-indigo-500 dark:text-indigo-400">{st.warehouses?.name || 'N/A'}</td>
+                          <td className="p-4 font-bold text-blue-400">{st.warehouses?.name || 'N/A'}</td>
                           <td className={`p-4 capitalize ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>{st.warehouses?.department_type || 'N/A'}</td>
                           <td className="p-4 font-medium">{st.inventory_items?.name || 'N/A'}</td>
                           <td className={`p-4 capitalize ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>{st.inventory_items?.category || 'N/A'}</td>
@@ -336,21 +331,20 @@ export default function InventoryDashboardPage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {items.map((item) => (
-                  <div key={item.id} className={`p-5 rounded-3xl backdrop-blur-xl border shadow-sm flex flex-col justify-between ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white/70 border-slate-200'}`}>
+                  <div key={item.id} className={`p-5 rounded-3xl backdrop-blur-xl border transition-all duration-300 shadow-sm flex flex-col justify-between ${darkMode ? 'bg-white/[0.03] border-white/10 hover:border-blue-500/40' : 'bg-white/80 border-slate-200 hover:border-blue-300'}`}>
                     <div>
                       <div className="flex justify-between items-start mb-3">
                         <h3 className="text-lg font-bold">{item.name}</h3>
-                        <span className={`text-[10px] px-2.5 py-1 rounded-lg uppercase font-semibold border ${darkMode ? 'bg-indigo-500/10 text-indigo-300 border-indigo-500/20' : 'bg-indigo-50 text-indigo-700 border-indigo-200'}`}>
+                        <span className={`text-[10px] px-2.5 py-1 rounded-lg uppercase font-semibold border ${darkMode ? 'bg-blue-500/10 text-blue-300 border-blue-500/25' : 'bg-blue-50 text-blue-700 border-blue-200'}`}>
                           {item.category}
                         </span>
                       </div>
-                      <p className={`text-xs mb-3 ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-                        Unidad de Medida: <strong className={darkMode ? 'text-white' : 'text-slate-800'}>{item.unit}</strong>
-                      </p>
+                      <p className={`text-xs mb-4 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>Unidad de Medida: <strong className={darkMode ? 'text-white' : 'text-slate-800'}>{item.unit}</strong></p>
                     </div>
-                    <div className={`flex justify-between items-center mt-4 pt-3 border-t text-xs ${darkMode ? 'border-white/10 text-slate-400' : 'border-slate-200 text-slate-500'}`}>
-                      <span>Costo Promedio: <strong className="text-emerald-500 dark:text-emerald-400">Q {item.average_cost}</strong></span>
-                      <span>Alerta Mínima: <strong className="text-amber-500 dark:text-amber-400">{item.min_stock_alert}</strong></span>
+
+                    <div className={`flex justify-between items-center pt-3 border-t text-xs ${darkMode ? 'border-white/10 text-slate-400' : 'border-slate-200 text-slate-500'}`}>
+                      <span>Costo Prom.: <strong className="text-emerald-500 dark:text-emerald-400">Q {item.average_cost}</strong></span>
+                      <span>Alerta Mín.: <strong className="text-amber-500 dark:text-amber-400">{item.min_stock_alert}</strong></span>
                     </div>
                   </div>
                 ))}
@@ -362,10 +356,10 @@ export default function InventoryDashboardPage() {
         {/* VISTA 3: REGISTRAR MOVIMIENTO / COMPRA */}
         {activeTab === 'movement' && (
           <div className={`max-w-2xl p-8 rounded-3xl backdrop-blur-xl border shadow-xl ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white/80 border-slate-200'}`}>
-            <h2 className="text-xl font-bold mb-6 tracking-wide">Registrar Movimiento de Inventario</h2>
+            <h2 className="text-xl font-semibold mb-6 tracking-wide">Registrar Movimiento de Inventario</h2>
             <form onSubmit={handleMovementSubmit} className="space-y-5">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5">Almacén Destino / Origen</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider mb-2">Seleccionar Almacén Destino / Origen</label>
                 <select 
                   required 
                   value={selectedWarehouse} 
@@ -380,7 +374,7 @@ export default function InventoryDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5">Artículo / Insumo</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider mb-2">Seleccionar Artículo / Insumo</label>
                 <select 
                   required 
                   value={selectedItem} 
@@ -396,7 +390,7 @@ export default function InventoryDashboardPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5">Tipo de Movimiento</label>
+                  <label className="block text-xs font-semibold uppercase tracking-wider mb-2">Tipo de Movimiento</label>
                   <select 
                     value={movementType} 
                     onChange={e => setMovementType(e.target.value)}
@@ -409,7 +403,7 @@ export default function InventoryDashboardPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5">Cantidad</label>
+                  <label className="block text-xs font-semibold uppercase tracking-wider mb-2">Cantidad</label>
                   <input 
                     type="number" 
                     step="0.01" 
@@ -423,7 +417,7 @@ export default function InventoryDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5">Costo Unitario (Q)</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider mb-2">Costo Unitario (Q)</label>
                 <input 
                   type="number" 
                   step="0.01" 
@@ -436,11 +430,11 @@ export default function InventoryDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5">Notas u Observación</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider mb-2">Notas u Observación</label>
                 <textarea 
                   value={notes} 
                   onChange={e => setNotes(e.target.value)} 
-                  placeholder="Ej. Compra de proveedor local..."
+                  placeholder="Ej. Compra de proveedor local de café..."
                   className={`w-full px-4 py-3 rounded-xl border text-sm ${darkMode ? 'bg-black/30 border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'}`}
                   rows={2}
                 />
@@ -448,7 +442,7 @@ export default function InventoryDashboardPage() {
 
               <button 
                 type="submit" 
-                className="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-indigo-600 to-emerald-500 hover:from-indigo-500 hover:to-emerald-400 shadow-lg shadow-indigo-500/25 active:scale-[0.98] transition-all mt-2"
+                className="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 shadow-lg shadow-blue-500/25 active:scale-[0.98] transition-all"
               >
                 Registrar Movimiento 📦
               </button>
