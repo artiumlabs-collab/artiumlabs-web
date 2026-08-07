@@ -109,11 +109,10 @@ interface Coupon {
   description: string
 }
 
-// Catálogo Base de Cupones del Sistema ERP
 const SYSTEM_COUPONS: Coupon[] = [
-  { code: 'QUETZAL15', type: 'percentage', value: 15, scope: 'alojamiento', description: '15% Desc. en Hospedaje (Alojamiento)' },
+  { code: 'QUETZAL15', type: 'percentage', value: 15, scope: 'alojamiento', description: '15% Desc. en Hospedaje' },
   { code: 'DESCUENTO100', type: 'fixed', value: 100, scope: 'alojamiento', description: 'Q100.00 de Descuento en Hospedaje' },
-  { code: 'COCAFREE', type: 'fixed', value: 15, scope: 'restaurante', description: 'Q15.00 de Descuento en Bebidas/Alimentos' },
+  { code: 'COCAFREE', type: 'fixed', value: 15, scope: 'restaurante', description: 'Q15.00 de Descuento en Alimentos' },
   { code: 'TOURVIP', type: 'percentage', value: 20, scope: 'actividades', description: '20% Desc. en Actividades y Guías' },
 ]
 
@@ -202,9 +201,6 @@ export default function ReceptionDashboard() {
     setTimeout(() => setToast(null), 4000)
   }
 
-  // ==========================================
-  // CARGA DE DATOS MULTITENANT
-  // ==========================================
   const fetchFrontDeskData = useCallback(async (tenantId: string) => {
     try {
       const { data: roomsData } = await supabase
@@ -270,7 +266,6 @@ export default function ReceptionDashboard() {
     init()
   }, [router, fetchFrontDeskData])
 
-  // Ranking de Recurrencia de Huéspedes
   const guestRecurrenceMap = useMemo(() => {
     const map: Record<string, number> = {}
     bookings.forEach(b => {
@@ -347,10 +342,6 @@ export default function ReceptionDashboard() {
     return `Quedan aprox. ${hours} horas`
   }
 
-  // ==========================================
-  // OPERACIONES: GESTIÓN DE ESTADÍAS Y CHECK-OUT
-  // ==========================================
-  
   const handleCheckInAction = async (bookingId: string, roomId: string, existingPin?: string | null) => {
     if (!user) return
     setActionLoading(true)
@@ -375,8 +366,9 @@ export default function ReceptionDashboard() {
 
       showToast(`¡Check-in realizado! PIN asignado: ${pin}`)
       await fetchFrontDeskData(user.tenant_id)
-    } catch (err: any) {
-      showToast(err.message || 'Error al procesar check-in.', 'error')
+    } catch (err: unknown) {
+      const errObj = err as Error
+      showToast(errObj.message || 'Error al procesar check-in.', 'error')
     } finally {
       setActionLoading(false)
     }
@@ -407,16 +399,14 @@ export default function ReceptionDashboard() {
       setTrackedBooking(null)
       setCheckoutConfirmOpen(false)
       await fetchFrontDeskData(user.tenant_id)
-    } catch (err: any) {
-      showToast(err.message || 'Error al procesar check-out.', 'error')
+    } catch (err: unknown) {
+      const errObj = err as Error
+      showToast(errObj.message || 'Error al procesar check-out.', 'error')
     } finally {
       setActionLoading(false)
     }
   }
 
-  // ==========================================
-  // SISTEMA DE CUPONES
-  // ==========================================
   const handleValidateCoupon = () => {
     if (!couponCode.trim()) {
       showToast('Escriba un código de cupón para validar.', 'error')
@@ -433,7 +423,6 @@ export default function ReceptionDashboard() {
     }
   }
 
-  // Costo total de estadía aplicando cupones de alojamiento
   const computedExpressTotal = useMemo(() => {
     if (!quickModalRoom) return 0
     const baseTotal = getCalculatedRoomPrice(quickModalRoom, applySeasonalRate) * nightsCount
@@ -447,9 +436,6 @@ export default function ReceptionDashboard() {
     return baseTotal
   }, [quickModalRoom, applySeasonalRate, nightsCount, appliedCoupon])
 
-  // ==========================================
-  // ASIGNACIÓN EXPRESS & ADQUISICIÓN DE HUÉSPED
-  // ==========================================
   const handleQuickAssign = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user || !quickModalRoom) return
@@ -529,9 +515,6 @@ export default function ReceptionDashboard() {
     }
   }
 
-  // ==========================================
-  // OPERACIONES: CARGOS EXTRA DESDE INVENTARIO
-  // ==========================================
   const handleAddExtraCharge = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!trackedBooking || !user) return
@@ -545,21 +528,18 @@ export default function ReceptionDashboard() {
         const matchingItem = inventoryCatalog.find(i => i.id === extraInventoryItemId)
         if (!matchingItem) throw new Error('Seleccione un suministro de inventario válido.')
         finalName = `${matchingItem.name} (x${extraInventoryQty})`
-        
-        // Se calcula precio sumado por cantidad en base al costo ponderado (WACO) del insumo
         finalPrice = matchingItem.average_cost * extraInventoryQty
       }
 
       if (!finalName) throw new Error('El nombre o artículo de consumo no puede estar vacío.')
 
-      // Aplicar descuentos de restaurante si existe un cupón activo para ese rubro
       if (appliedCoupon && appliedCoupon.scope === 'restaurante') {
         if (appliedCoupon.type === 'percentage') {
           finalPrice = finalPrice * (1 - appliedCoupon.value / 100)
         } else {
           finalPrice = Math.max(0, finalPrice - appliedCoupon.value)
         }
-        showToast(`Cupón aplicado a consumo del restaurante: -${appliedCoupon.value}`)
+        showToast(`Cupón aplicado: -${appliedCoupon.value}`)
       }
 
       const newTotal = Number(trackedBooking.total_amount) + finalPrice
@@ -580,7 +560,7 @@ export default function ReceptionDashboard() {
         total_amount: finalPrice
       })
 
-      showToast(`¡Extra registrado en la habitación: Q ${finalPrice.toFixed(2)}!`)
+      showToast(`¡Extra registrado: Q ${finalPrice.toFixed(2)}!`)
       setExtraAmenityName('')
       setExtraAmenityPrice(50)
       setExtraInventoryItemId('')
@@ -600,12 +580,9 @@ export default function ReceptionDashboard() {
     }
   }
 
-  // ==========================================
-  // OPERACIONES: GESTIÓN DE HUÉSPEDES (ELIMINAR)
-  // ==========================================
   const handleDeleteGuest = async (guestId: string) => {
     if (!user) return
-    const confirmed = window.confirm('¿Está seguro de eliminar este huésped del directorio? Esta acción no se puede deshacer.')
+    const confirmed = window.confirm('¿Está seguro de eliminar este huésped del directorio?')
     if (!confirmed) return
 
     setActionLoading(true)
@@ -620,16 +597,14 @@ export default function ReceptionDashboard() {
 
       showToast('Huésped eliminado con éxito.')
       await fetchFrontDeskData(user.tenant_id)
-    } catch (err: any) {
-      showToast(err.message || 'No se pudo eliminar el huésped.', 'error')
+    } catch (err: unknown) {
+      const errObj = err as Error
+      showToast(errObj.message || 'No se pudo eliminar el huésped.', 'error')
     } finally {
       setActionLoading(false)
     }
   }
 
-  // ==========================================
-  // OPERACIONES: CONFIGURACIÓN DE UNIDADES (ADMIN)
-  // ==========================================
   const handleEditRoom = (room: Room) => {
     setEditingRoomId(room.id)
     setRoomForm({
@@ -652,7 +627,7 @@ export default function ReceptionDashboard() {
 
   const handleDeleteRoom = async (roomId: string) => {
     if (!user) return
-    const confirmed = window.confirm('¿Está seguro de eliminar esta unidad habitacional de la base de datos?')
+    const confirmed = window.confirm('¿Está seguro de eliminar esta unidad habitacional?')
     if (!confirmed) return
 
     setActionLoading(true)
@@ -667,8 +642,9 @@ export default function ReceptionDashboard() {
 
       showToast('Unidad habitacional removida del sistema.')
       await fetchFrontDeskData(user.tenant_id)
-    } catch (err: any) {
-      showToast(err.message || 'Error al eliminar unidad.', 'error')
+    } catch (err: unknown) {
+      const errObj = err as Error
+      showToast(errObj.message || 'Error al eliminar unidad.', 'error')
     } finally {
       setActionLoading(false)
     }
@@ -694,8 +670,9 @@ export default function ReceptionDashboard() {
       setNewGuestForm({ full_name: '', phone: '', email: '', document_id: '' })
       setNewGuestModalOpen(false)
       await fetchFrontDeskData(user.tenant_id)
-    } catch (err: any) {
-      showToast(err.message || 'Error al añadir huésped.', 'error')
+    } catch (err: unknown) {
+      const errObj = err as Error
+      showToast(errObj.message || 'Error al añadir huésped.', 'error')
     } finally {
       setActionLoading(false)
     }
@@ -738,16 +715,120 @@ export default function ReceptionDashboard() {
       setEditingRoomId(null)
       resetRoomForm()
       await fetchFrontDeskData(user.tenant_id)
-    } catch (err: any) {
-      showToast(err.message || 'Error al actualizar unidad.', 'error')
+    } catch (err: unknown) {
+      const errObj = err as Error
+      showToast(errObj.message || 'Error al actualizar unidad.', 'error')
     } finally {
       setActionLoading(false)
     }
   }
 
-  // ==========================================
-  // FILTRADOS Y ORDENAMIENTO MEMORIZADO
-  // ==========================================
+  const handleSaveRoomForm = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!user) return
+    setActionLoading(true)
+
+    try {
+      const seasonalPrice = roomForm.seasonal_offer_type === 'percentage' 
+        ? roomForm.base_price * (1 - roomForm.seasonal_offer_value / 100) 
+        : roomForm.seasonal_offer_value
+
+      const { error } = await supabase
+        .from('rooms')
+        .insert({
+          tenant_id: user.tenant_id,
+          room_number: roomForm.room_number.trim(),
+          room_type: roomForm.room_type,
+          status: 'available',
+          is_event_saloon: roomForm.is_event_saloon,
+          capacity: roomForm.capacity,
+          description: roomForm.description,
+          check_in_time: roomForm.check_in_time,
+          check_out_time: roomForm.check_out_time,
+          base_price: roomForm.base_price,
+          discount_percentage: roomForm.discount_percentage,
+          seasonal_offer_name: roomForm.seasonal_offer_name,
+          seasonal_offer_type: roomForm.seasonal_offer_type,
+          seasonal_offer_value: roomForm.seasonal_offer_value,
+          seasonal_offer_price: seasonalPrice,
+          amenities: roomForm.amenities
+        })
+
+      if (error) throw error
+
+      setSuccessModalOpen(true)
+      await fetchFrontDeskData(user.tenant_id)
+    } catch (err: unknown) {
+      const errObj = err as Error
+      showToast(errObj.message || 'Error al guardar unidad.', 'error')
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const handleCreateFullBooking = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!user) return
+    setActionLoading(true)
+
+    try {
+      const selectedRoom = rooms.find(r => r.id === newBookingForm.room_id)
+      if (!selectedRoom) throw new Error('Seleccione una unidad válida.')
+
+      const unitPrice = getCalculatedRoomPrice(selectedRoom, true)
+      const total = unitPrice * newBookingForm.nights
+      const pin = Math.floor(1000 + Math.random() * 9000).toString()
+
+      const outDate = new Date(new Date(newBookingForm.check_in).getTime() + newBookingForm.nights * 86400000)
+      const checkOutStr = outDate.toISOString().split('T')[0]
+
+      const { error } = await supabase.from('bookings').insert({
+        tenant_id: user.tenant_id,
+        guest_id: newBookingForm.guest_id,
+        room_id: newBookingForm.room_id,
+        check_in: newBookingForm.check_in,
+        check_out: checkOutStr,
+        status: 'confirmed',
+        total_amount: total,
+        room_pin: pin,
+        is_pin_configured: true
+      })
+
+      if (error) throw error
+
+      showToast('Reserva global creada con éxito.')
+      setNewBookingModalOpen(false)
+      setNewBookingForm({ guest_id: '', room_id: '', check_in: '', nights: 1 })
+      await fetchFrontDeskData(user.tenant_id)
+    } catch (err: unknown) {
+      const errObj = err as Error
+      showToast(errObj.message || 'Error al crear reserva.', 'error')
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const resetRoomForm = () => {
+    setRoomForm({
+      room_number: '',
+      room_type: 'Standard',
+      is_event_saloon: false,
+      capacity: 2,
+      description: '',
+      check_in_time: '15:00',
+      check_out_time: '11:00',
+      base_price: 150,
+      discount_percentage: 0,
+      seasonal_offer_name: '',
+      seasonal_offer_type: 'percentage',
+      seasonal_offer_value: 15,
+      amenities: [
+        { inventory_item_id: '', item: 'Toallas de baño', qty: 2 },
+        { inventory_item_id: '', item: 'Jabón corporal', qty: 2 }
+      ]
+    })
+  }
+
   const sortedAndFilteredGuests = useMemo(() => {
     let result = [...guests]
     if (searchQuery.trim()) {
@@ -951,7 +1032,6 @@ export default function ReceptionDashboard() {
                 </div>
               )}
 
-              {/* APLICACIÓN DE CUPONES */}
               <div className="p-3.5 rounded-xl bg-black/20 border border-white/5 space-y-2">
                 <label className="block font-extrabold text-indigo-400">¿Posee cupón de descuento?</label>
                 <div className="flex gap-2">
@@ -1010,6 +1090,13 @@ export default function ReceptionDashboard() {
           </div>
 
           <div className="flex items-center gap-3">
+            <input 
+              type="text" 
+              value={searchQuery} 
+              onChange={e => setSearchQuery(e.target.value)} 
+              placeholder="Buscar unidad o huésped..." 
+              className={`px-4 py-2.5 rounded-xl text-xs border w-48 sm:w-64 ${darkMode ? 'bg-white/[0.03] border-white/10 text-white' : 'bg-white border-slate-200'}`} 
+            />
             <button 
               onClick={() => setDarkMode(!darkMode)}
               className={`p-3 rounded-xl border text-xs font-bold ${darkMode ? 'bg-white/5 border-white/10 text-yellow-300' : 'bg-slate-100 border-slate-200 text-slate-700'}`}
@@ -1050,7 +1137,7 @@ export default function ReceptionDashboard() {
               <h2 className="text-xl font-extrabold tracking-wide">Distribución de Habitaciones</h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {rooms.map((room) => {
+                {filteredRooms.map((room) => {
                   const activeBooking = getActiveRoomBooking(room.id)
                   const isOccupied = room.status === 'occupied'
 
@@ -1174,7 +1261,7 @@ export default function ReceptionDashboard() {
                       )}
                     </div>
 
-                    {/* FORMULARIO CARGO EXTRA DESDE INVENTARIO O TEXTO LIBRE */}
+                    {/* FORMULARIO CARGO EXTRA */}
                     <form onSubmit={handleAddExtraCharge} className={`p-3.5 rounded-2xl border space-y-3 ${darkMode ? 'bg-black/20 border-white/5' : 'bg-slate-50 border-slate-200'}`}>
                       <h4 className="font-bold text-amber-400">➕ Registrar Cargo Adicional</h4>
                       
@@ -1270,6 +1357,20 @@ export default function ReceptionDashboard() {
                                 <li key={ord.id} className="flex justify-between text-[10px]">
                                   <span>{ord.order_type} ({ord.status})</span>
                                   <span className="font-bold text-emerald-400">Q {ord.total_amount.toFixed(2)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+
+                        <div className={`p-2.5 rounded-xl border ${darkMode ? 'bg-black/20 border-white/5' : 'bg-slate-50 border-slate-200'}`}>
+                          <h5 className="font-bold mb-1 text-indigo-300">🧗 Excursiones & Tours ({guestActivities.length})</h5>
+                          {guestActivities.length === 0 ? <p className="text-slate-500 text-[10px]">Sin actividades agendadas.</p> : (
+                            <ul className="space-y-1">
+                              {guestActivities.map(act => (
+                                <li key={act.id} className="flex justify-between text-[10px]">
+                                  <span>{act.activities?.title || 'Tour'}</span>
+                                  <span className="font-bold text-indigo-400">{act.status}</span>
                                 </li>
                               ))}
                             </ul>
@@ -1381,7 +1482,7 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* TAB 3: DIRECTORIO DE HUÉSPEDES (CON RANKING DE RECURRENCIA) */}
+        {/* TAB 3: DIRECTORIO DE HUÉSPEDES */}
         {activeTab === 'guests' && (
           <div className="space-y-4 animate-fadeIn">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -1401,8 +1502,6 @@ export default function ReceptionDashboard() {
                   />
                   <label htmlFor="recSort" className="font-bold select-none cursor-pointer">Ordenar por Ranking VIP ⭐</label>
                 </div>
-                
-                <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Filtrar por nombre o teléfono..." className={`px-4 py-2 rounded-xl text-xs border w-64 ${darkMode ? 'bg-white/[0.03] border-white/10 text-white' : 'bg-white border-slate-200 text-slate-800'}`} />
                 
                 <button onClick={() => setNewGuestModalOpen(true)} className="px-4 py-2 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition shrink-0">
                   ➕ Registrar Huésped
@@ -1449,11 +1548,10 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* TAB 4: ADMINISTRACIÓN DE UNIDADES (EDITAR & ELIMINAR HABITACIONES) */}
+        {/* TAB 4: ADMINISTRACIÓN DE UNIDADES */}
         {activeTab === 'admin-rooms' && isAdmin && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-fadeIn">
             
-            {/* Formulario Crear / Editar */}
             <div className="lg:col-span-5">
               <div className={`p-6 rounded-3xl border shadow-xl sticky top-6 ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white border-slate-200'}`}>
                 <div className="flex justify-between items-center mb-1">
@@ -1493,12 +1591,11 @@ export default function ReceptionDashboard() {
                     <input type="number" step="0.01" min="0" required onWheel={e => e.currentTarget.blur()} value={roomForm.base_price} onChange={e => setRoomForm({...roomForm, base_price: parseFloat(e.target.value) || 0})} className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`} />
                   </div>
 
-                  {/* SECCIÓN OFERTA */}
                   <div className="p-3 rounded-2xl bg-black/20 border border-white/5 space-y-2">
                     <p className="font-bold text-amber-400">Promoción / Oferta de Temporada</p>
-                    <input type="text" value={roomForm.seasonal_offer_name} onChange={e => setRoomForm({...roomForm, seasonal_offer_name: e.target.value})} placeholder="Nombre de la Oferta (Ej: Descuento Lluvia)" className={`w-full px-3 py-2 rounded-xl border text-[11px] ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200'}`} />
+                    <input type="text" value={roomForm.seasonal_offer_name} onChange={e => setRoomForm({...roomForm, seasonal_offer_name: e.target.value})} placeholder="Nombre de la Oferta" className={`w-full px-3 py-2 rounded-xl border text-[11px] ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200'}`} />
                     <div className="grid grid-cols-2 gap-2">
-                      <select value={roomForm.seasonal_offer_type} onChange={e => setRoomForm({...roomForm, seasonal_offer_type: e.target.value as any})} className={`px-2 py-2 rounded-xl border text-[11px] ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200'}`}>
+                      <select value={roomForm.seasonal_offer_type} onChange={e => setRoomForm({...roomForm, seasonal_offer_type: e.target.value as 'fixed' | 'percentage'})} className={`px-2 py-2 rounded-xl border text-[11px] ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200'}`}>
                         <option value="percentage">Porcentaje (%)</option>
                         <option value="fixed">Precio Fijo (Q)</option>
                       </select>
@@ -1506,7 +1603,6 @@ export default function ReceptionDashboard() {
                     </div>
                   </div>
 
-                  {/* SUMINISTROS */}
                   <div className="space-y-2 pt-2 border-t border-white/10">
                     <label className="block font-bold text-indigo-400">Suministros del Inventario Vinculados</label>
                     {roomForm.amenities.map((am, idx) => (
@@ -1550,7 +1646,6 @@ export default function ReceptionDashboard() {
               </div>
             </div>
 
-            {/* Listado de Unidades Existentes para Edición/Baja */}
             <div className="lg:col-span-7 space-y-4">
               <h3 className="text-lg font-extrabold tracking-wide">Directorio de Unidades del Hotel</h3>
               <div className="space-y-3">
