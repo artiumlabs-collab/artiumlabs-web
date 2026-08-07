@@ -1125,7 +1125,7 @@ export default function ReceptionDashboard() {
                   </h3>
 
                   <div>
-                    <label className="block text-xs font-bold mb-1.5">Habitaciones Libres ('available')</label>
+                    <label className="block text-xs font-bold mb-1.5">Habitaciones Libres (&quot;available&quot;)</label>
                     <select 
                       required 
                       value={wizardRoomId}
