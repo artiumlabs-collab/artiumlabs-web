@@ -30,8 +30,15 @@ interface RoomAmenity {
 interface InventoryItem {
   id: string
   name: string
+  category: string
   unit: string
   average_cost: number
+  min_stock_alert: number
+}
+
+interface WarehouseStock {
+  inventory_item_id: string
+  quantity: number
 }
 
 interface Room {
@@ -104,6 +111,7 @@ export default function ReceptionDashboard() {
   const [bookings, setBookings] = useState<Booking[]>([])
   const [guests, setGuests] = useState<Guest[]>([])
   const [inventoryCatalog, setInventoryCatalog] = useState<InventoryItem[]>([])
+  const [warehouseStocks, setWarehouseStocks] = useState<WarehouseStock[]>([])
 
   // Tracking
   const [trackedBooking, setTrackedBooking] = useState<Booking | null>(null)
@@ -111,16 +119,18 @@ export default function ReceptionDashboard() {
   const [guestActivities, setGuestActivities] = useState<GuestActivity[]>([])
   const [loadingTracking, setLoadingTracking] = useState(false)
 
-  // Asignación Express
+  // Asignación Express Mejorada
   const [quickModalRoom, setQuickModalRoom] = useState<Room | null>(null)
   const [assignMode, setAssignMode] = useState<'existing' | 'new'>('existing')
   const [selectedExistingGuestId, setSelectedExistingGuestId] = useState('')
   const [qGuestName, setQGuestName] = useState('')
   const [qGuestPhone, setQGuestPhone] = useState('')
+  const [qGuestEmail, setQGuestEmail] = useState('')
+  const [qGuestDoc, setQGuestDoc] = useState('')
   const [nightsCount, setNightsCount] = useState<number>(1)
   const [applySeasonalRate, setApplySeasonalRate] = useState(true)
 
-  // Modales adicionales de asignación y registro rápido
+  // Modales adicionales
   const [newBookingModalOpen, setNewBookingModalOpen] = useState(false)
   const [newGuestModalOpen, setNewGuestModalOpen] = useState(false)
   const [newGuestForm, setNewGuestForm] = useState({ full_name: '', phone: '', email: '', document_id: '' })
@@ -144,13 +154,16 @@ export default function ReceptionDashboard() {
     discount_percentage: 0,
     seasonal_offer_name: '',
     seasonal_offer_type: 'percentage' as 'fixed' | 'percentage',
-    seasonal_offer_value: 15, // 15% o Q especial
+    seasonal_offer_value: 15,
     amenities: [
       { inventory_item_id: '', item: 'Toallas de baño', qty: 2 },
       { inventory_item_id: '', item: 'Jabón corporal', qty: 2 },
       { inventory_item_id: '', item: 'Papel higiénico', qty: 1 }
     ] as RoomAmenity[]
   })
+
+  // Filtro de categoría para amenidades de habitaciones en admin
+  const [amenityCategoryFilter, setAmenityCategoryFilter] = useState<string>('all')
 
   const [searchQuery, setSearchQuery] = useState('')
   const [bookingFilterStatus, setBookingFilterStatus] = useState<string>('all')
@@ -191,9 +204,15 @@ export default function ReceptionDashboard() {
 
       const { data: invData } = await supabase
         .from('inventory_items')
-        .select('id, name, unit, average_cost')
+        .select('id, name, category, unit, average_cost, min_stock_alert')
         .eq('tenant_id', tenantId)
       setInventoryCatalog((invData as InventoryItem[]) || [])
+
+      const { data: stockData } = await supabase
+        .from('warehouse_stocks')
+        .select('inventory_item_id, quantity')
+        .eq('tenant_id', tenantId)
+      setWarehouseStocks((stockData as WarehouseStock[]) || [])
 
     } catch (err) {
       console.error('Error al sincronizar datos:', err)
@@ -221,6 +240,15 @@ export default function ReceptionDashboard() {
     init()
   }, [router, fetchFrontDeskData])
 
+  // Mapa de stock global por ID de insumo
+  const itemStockMap = useMemo(() => {
+    const map: Record<string, number> = {}
+    warehouseStocks.forEach(st => {
+      map[st.inventory_item_id] = (map[st.inventory_item_id] || 0) + Number(st.quantity)
+    })
+    return map
+  }, [warehouseStocks])
+
   const loadGuestTracking = async (booking: Booking) => {
     setTrackedBooking(booking)
     setLoadingTracking(true)
@@ -243,7 +271,6 @@ export default function ReceptionDashboard() {
     }
   }
 
-  // Cálculo de precio con soporte para temporada (porcentaje o fijo)
   const getCalculatedRoomPrice = (room: Room, useSeasonal: boolean = true): number => {
     let base = room.base_price || 0
     if (base === 0 && room.room_rates) {
@@ -279,7 +306,6 @@ export default function ReceptionDashboard() {
     return `Faltan aprox. ${hours} horas`
   }
 
-  // Asignación Express con noches y ofertas aplicadas
   const handleQuickAssign = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user || !quickModalRoom) return
@@ -289,13 +315,15 @@ export default function ReceptionDashboard() {
       let targetGuestId = selectedExistingGuestId
 
       if (assignMode === 'new' || !targetGuestId) {
-        if (!qGuestName.trim()) throw new Error('Ingrese el nombre del huésped.')
+        if (!qGuestName.trim() || !qGuestPhone.trim()) throw new Error('Ingrese el nombre y teléfono del huésped.')
         const { data: newGuest, error: gErr } = await supabase
           .from('guests')
           .insert({
             tenant_id: user.tenant_id,
             full_name: qGuestName.trim(),
-            phone: qGuestPhone.trim() || 'Sin teléfono'
+            phone: qGuestPhone.trim(),
+            email: qGuestEmail.trim() || null,
+            document_id: qGuestDoc.trim() || null
           })
           .select()
           .single()
@@ -341,6 +369,8 @@ export default function ReceptionDashboard() {
       setQuickModalRoom(null)
       setQGuestName('')
       setQGuestPhone('')
+      setQGuestEmail('')
+      setQGuestDoc('')
       setSelectedExistingGuestId('')
       setNightsCount(1)
       await fetchFrontDeskData(user.tenant_id)
@@ -353,7 +383,6 @@ export default function ReceptionDashboard() {
     }
   }
 
-  // Registrar Nuevo Huésped desde Modal Global
   const handleCreateNewGuest = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user || !newGuestForm.full_name.trim()) return
@@ -379,7 +408,6 @@ export default function ReceptionDashboard() {
     }
   }
 
-  // Registrar Reserva Completa desde Modal Global
   const handleCreateFullBooking = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user || !newBookingForm.guest_id || !newBookingForm.room_id || !newBookingForm.check_in) return
@@ -610,7 +638,7 @@ export default function ReceptionDashboard() {
               </div>
               <div>
                 <label className="block font-bold mb-1">Número de Noches</label>
-                <input type="number" min="1" required value={newBookingForm.nights} onWheel={e => e.currentTarget.blur()} onChange={e => setNewBookingForm({...newBookingForm, nights: parseInt(e.target.value) || 1})} className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`} />
+                <input type="number" min="1" required onWheel={e => e.currentTarget.blur()} value={newBookingForm.nights} onChange={e => setNewBookingForm({...newBookingForm, nights: parseInt(e.target.value) || 1})} className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`} />
               </div>
               <button type="submit" disabled={actionLoading} className="w-full py-3 rounded-xl font-black text-xs text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg transition">Guardar Reserva 📅</button>
             </form>
@@ -868,7 +896,7 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* MODAL ASIGNACIÓN EXPRESS CON OFERTAS */}
+        {/* MODAL ASIGNACIÓN EXPRESS CON CAMPOS COMPLETOS DE NUEVO HUÉSPED */}
         {quickModalRoom && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeIn" onClick={(e) => { if (e.target === e.currentTarget) setQuickModalRoom(null); }} >
             <div className={`max-w-md w-full p-6 rounded-3xl border shadow-2xl ${darkMode ? 'bg-slate-900 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'}`}>
@@ -893,16 +921,24 @@ export default function ReceptionDashboard() {
                     </select>
                   </div>
                 ) : (
-                  <>
+                  <div className="space-y-3">
                     <div>
                       <label className="block font-bold mb-1">Nombre Completo *</label>
-                      <input type="text" required value={qGuestName} onChange={e => setQGuestName(e.target.value)} placeholder="Ej. Ana Lucía Gómez" className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`} />
+                      <input type="text" required value={qGuestName} onChange={e => setQGuestName(e.target.value)} placeholder="Ej. Carlos Mendoza" className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`} />
                     </div>
                     <div>
-                      <label className="block font-bold mb-1">Teléfono</label>
-                      <input type="text" value={qGuestPhone} onChange={e => setQGuestPhone(e.target.value)} placeholder="+502 ..." className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`} />
+                      <label className="block font-bold mb-1">Teléfono *</label>
+                      <input type="text" required value={qGuestPhone} onChange={e => setQGuestPhone(e.target.value)} placeholder="+502 ..." className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`} />
                     </div>
-                  </>
+                    <div>
+                      <label className="block font-bold mb-1">Correo Electrónico</label>
+                      <input type="email" value={qGuestEmail} onChange={e => setQGuestEmail(e.target.value)} placeholder="correo@ejemplo.com" className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`} />
+                    </div>
+                    <div>
+                      <label className="block font-bold mb-1">Documento ID / DPI / Pasaporte</label>
+                      <input type="text" value={qGuestDoc} onChange={e => setQGuestDoc(e.target.value)} placeholder="Número de documento" className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`} />
+                    </div>
+                  </div>
                 )}
 
                 <div>
@@ -930,7 +966,7 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* TAB 2: BOOKINGS CON BOTÓN DE ASIGNAR */}
+        {/* TAB 2: BOOKINGS */}
         {activeTab === 'bookings' && (
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -998,7 +1034,7 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* TAB 3: GUESTS CON BOTÓN DE REGISTRO */}
+        {/* TAB 3: GUESTS */}
         {activeTab === 'guests' && (
           <div className="space-y-4">
             <div className="flex justify-between items-center">
@@ -1023,7 +1059,7 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* TAB 4: ADMIN ROOMS FORM CON VINCULACIÓN A INVENTARIO */}
+        {/* TAB 4: ADMIN ROOMS CON FILTRO DE CATEGORÍAS EN SUMINISTROS */}
         {activeTab === 'admin-rooms' && isAdmin && (
           <div className="max-w-3xl mx-auto space-y-6">
             <div className={`p-8 rounded-3xl border shadow-xl ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white border-slate-200'}`}>
@@ -1104,50 +1140,82 @@ export default function ReceptionDashboard() {
                   </div>
                 </div>
 
+                {/* SUMINISTROS VINCULADOS AL INVENTARIO CON FILTRO DE CATEGORÍAS */}
                 <div className="space-y-3 pt-4 border-t border-white/10">
-                  <h3 className="font-extrabold text-purple-400 uppercase tracking-widest text-[11px]">4. Suministros Vinculados al Inventario Real</h3>
-                  
-                  {roomForm.amenities.map((am, idx) => (
-                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                      <div className="sm:col-span-7">
-                        <select 
-                          value={am.inventory_item_id || ''}
-                          onChange={e => {
-                            const selectedId = e.target.value
-                            const foundItem = inventoryCatalog.find(i => i.id === selectedId)
-                            const updated = [...roomForm.amenities]
-                            updated[idx].inventory_item_id = selectedId
-                            if (foundItem) updated[idx].item = foundItem.name
-                            setRoomForm({...roomForm, amenities: updated})
-                          }}
-                          className={`w-full px-3 py-2 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
-                        >
-                          <option value="">-- Vincular con producto de Inventario --</option>
-                          {inventoryCatalog.map(inv => (
-                            <option key={inv.id} value={inv.id}>{inv.name} ({inv.unit})</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="sm:col-span-3">
-                        <input 
-                          type="number" 
-                          min="1"
-                          onWheel={e => e.currentTarget.blur()}
-                          value={am.qty}
-                          onChange={e => {
-                            const updated = [...roomForm.amenities]
-                            updated[idx].qty = parseInt(e.target.value) || 1
-                            setRoomForm({...roomForm, amenities: updated})
-                          }}
-                          placeholder="Cantidad"
-                          className={`w-full px-3 py-2 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
-                        />
-                      </div>
-                      <div className="sm:col-span-2 text-right">
-                        <button type="button" onClick={() => setRoomForm({...roomForm, amenities: roomForm.amenities.filter((_, i) => i !== idx)})} className="text-rose-400 px-3 py-1 font-bold">✕ Quitar</button>
-                      </div>
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                    <h3 className="font-extrabold text-purple-400 uppercase tracking-widest text-[11px]">4. Suministros Vinculados al Inventario</h3>
+                    
+                    {/* Filtro por categorías prioritarias */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-slate-400 font-bold">Filtrar categoría:</span>
+                      <select 
+                        value={amenityCategoryFilter} 
+                        onChange={e => setAmenityCategoryFilter(e.target.value)}
+                        className={`px-2.5 py-1 rounded-lg border text-[11px] ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      >
+                        <option value="all">Todas</option>
+                        <option value="housekeeping">Ama de Llaves</option>
+                        <option value="maintenance">Mantenimiento</option>
+                        <option value="general">General</option>
+                      </select>
                     </div>
-                  ))}
+                  </div>
+                  
+                  {roomForm.amenities.map((am, idx) => {
+                    // Filtrar inventario según la categoría seleccionada o mostrar todos
+                    const filteredCatalog = inventoryCatalog.filter(inv => {
+                      if (amenityCategoryFilter === 'all') return true
+                      return inv.category.toLowerCase().includes(amenityCategoryFilter.toLowerCase())
+                    })
+
+                    return (
+                      <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                        <div className="sm:col-span-7">
+                          <select 
+                            value={am.inventory_item_id || ''}
+                            onChange={e => {
+                              const selectedId = e.target.value
+                              const foundItem = inventoryCatalog.find(i => i.id === selectedId)
+                              const updated = [...roomForm.amenities]
+                              updated[idx].inventory_item_id = selectedId
+                              if (foundItem) updated[idx].item = foundItem.name
+                              setRoomForm({...roomForm, amenities: updated})
+                            }}
+                            className={`w-full px-3 py-2 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                          >
+                            <option value="">-- Seleccionar producto de inventario --</option>
+                            {filteredCatalog.map(inv => {
+                              const stockQty = itemStockMap[inv.id] || 0
+                              const isScarce = stockQty <= inv.min_stock_alert
+                              return (
+                                <option key={inv.id} value={inv.id}>
+                                  {inv.name} ({inv.unit}) {isScarce ? '⚠️ [ESCASO]' : `[Stock: ${stockQty}]`}
+                                </option>
+                              )
+                            })}
+                          </select>
+                        </div>
+                        <div className="sm:col-span-3">
+                          <input 
+                            type="number" 
+                            min="1"
+                            onWheel={e => e.currentTarget.blur()}
+                            value={am.qty}
+                            onChange={e => {
+                              const updated = [...roomForm.amenities]
+                              updated[idx].qty = parseInt(e.target.value) || 1
+                              setRoomForm({...roomForm, amenities: updated})
+                            }}
+                            placeholder="Cantidad"
+                            className={`w-full px-3 py-2 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                          />
+                        </div>
+                        <div className="sm:col-span-2 text-right">
+                          <button type="button" onClick={() => setRoomForm({...roomForm, amenities: roomForm.amenities.filter((_, i) => i !== idx)})} className="text-rose-400 px-3 py-1 font-bold">✕ Quitar</button>
+                        </div>
+                      </div>
+                    )
+                  })}
 
                   <button type="button" onClick={() => setRoomForm({...roomForm, amenities: [...roomForm.amenities, { inventory_item_id: '', item: '', qty: 1 }]})} className="px-3 py-2 rounded-xl text-xs font-bold bg-white/5 border border-white/10 hover:bg-white/10">
                     + Vincular otro insumo
