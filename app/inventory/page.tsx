@@ -80,7 +80,6 @@ interface PurchaseOrder {
   purchase_order_items: PurchaseOrderItem[]
 }
 
-// Estructura para crear nuevas líneas de órdenes de compra
 interface POItemInput {
   inventory_item_id: string
   quantity: number
@@ -94,83 +93,51 @@ export default function InventoryDashboardPage() {
   const [darkMode, setDarkMode] = useState(true)
   const [activeTab, setActiveTab] = useState<'stocks' | 'items' | 'warehouses' | 'suppliers' | 'orders'>('stocks')
   
-  // Mensajes de feedback
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
 
-  // Estados de datos generales
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
   const [items, setItems] = useState<InventoryItem[]>([])
   const [stocks, setStocks] = useState<WarehouseStock[]>([])
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([])
 
-  // Filtros de búsqueda locales
   const [stockFilterWarehouse, setStockFilterWarehouse] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState<string>('')
 
-  // ==========================================
-  // ESTADOS PARA FORMULARIOS DE REGISTRO
-  // ==========================================
-  // 1. Proveedores
   const [newSupplier, setNewSupplier] = useState({ company_name: '', contact_name: '', phone: '', email: '' })
-  
-  // 2. Ítems de Inventario
   const [newItem, setNewItem] = useState({ name: '', category: '', unit: '', average_cost: 0, min_stock_alert: 0 })
+  const [newWarehouse, setNewWarehouse] = useState<{ name: string; department_type: Warehouse['department_type']; location_description: string }>({ name: '', department_type: 'general', location_description: '' })
   
-  // 3. Almacenes
-  const [newWarehouse, setNewWarehouse] = useState({ name: '', department_type: 'general', location_description: '' })
-  
-  // 4. Órdenes de Compra (Líneas dinámicas)
   const [poSupplierId, setPoSupplierId] = useState('')
   const [poWarehouseId, setPoWarehouseId] = useState('')
   const [poLines, setPoLines] = useState<POItemInput[]>([])
   const [poStatusDirect, setPoStatusDirect] = useState<'pending' | 'received'>('pending')
-  
-  // Línea temporal del constructor de compra
   const [tempLineItem, setTempLineItem] = useState<POItemInput>({ inventory_item_id: '', quantity: 1, unit_cost: 0 })
 
   const router = useRouter()
 
-  // Helper de notificación
   const showNotification = (message: string, type: 'success' | 'error' = 'success') => {
     setNotification({ message, type })
     setTimeout(() => setNotification(null), 5000)
   }
 
-  // ==========================================
-  // CARGA DE DATOS CENTRALIZADA
-  // ==========================================
   const loadInventoryData = useCallback(async (tenantId: string) => {
     try {
-      // 1. Cargar Almacenes
-      const { data: whData } = await supabase
-        .from('warehouses')
-        .select('*')
-        .eq('tenant_id', tenantId)
+      const { data: whData } = await supabase.from('warehouses').select('*').eq('tenant_id', tenantId)
       setWarehouses((whData as Warehouse[]) || [])
 
-      // 2. Cargar Proveedores
-      const { data: supData } = await supabase
-        .from('suppliers')
-        .select('*')
-        .eq('tenant_id', tenantId)
+      const { data: supData } = await supabase.from('suppliers').select('*').eq('tenant_id', tenantId)
       setSuppliers((supData as Supplier[]) || [])
 
-      // 3. Cargar Ítems de Catálogo
-      const { data: itemsData } = await supabase
-        .from('inventory_items')
-        .select('*')
-        .eq('tenant_id', tenantId)
+      const { data: itemsData } = await supabase.from('inventory_items').select('*').eq('tenant_id', tenantId)
       setItems((itemsData as InventoryItem[]) || [])
 
-      // 4. Cargar Stocks Existentes
       const { data: stockData } = await supabase
         .from('warehouse_stocks')
         .select('id, warehouse_id, inventory_item_id, quantity, warehouses(name, department_type), inventory_items(name, category, unit, average_cost, min_stock_alert)')
         .eq('tenant_id', tenantId)
       setStocks((stockData as unknown as WarehouseStock[]) || [])
 
-      // 5. Cargar Historial de Órdenes de Compra
       const { data: poData } = await supabase
         .from('purchase_orders')
         .select(`
@@ -201,7 +168,6 @@ export default function InventoryDashboardPage() {
     }
   }, [])
 
-  // Inicialización de la sesión del usuario
   useEffect(() => {
     async function init() {
       const { data: { session } } = await supabase.auth.getSession()
@@ -229,9 +195,6 @@ export default function InventoryDashboardPage() {
     init()
   }, [router, loadInventoryData])
 
-  // ==========================================
-  // OPERACIONES: REGISTROS SIMPLES
-  // ==========================================
   const handleCreateSupplier = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user || !newSupplier.company_name.trim()) return
@@ -251,8 +214,9 @@ export default function InventoryDashboardPage() {
       showNotification('Proveedor registrado con éxito.')
       setNewSupplier({ company_name: '', contact_name: '', phone: '', email: '' })
       await loadInventoryData(user.tenant_id)
-    } catch (err: any) {
-      showNotification(err.message || 'Error al guardar el proveedor.', 'error')
+    } catch (err: unknown) {
+      const errorObj = err as Error
+      showNotification(errorObj.message || 'Error al guardar el proveedor.', 'error')
     } finally {
       setActionLoading(false)
     }
@@ -278,8 +242,9 @@ export default function InventoryDashboardPage() {
       showNotification('Artículo añadido al catálogo de insumos.')
       setNewItem({ name: '', category: '', unit: '', average_cost: 0, min_stock_alert: 0 })
       await loadInventoryData(user.tenant_id)
-    } catch (err: any) {
-      showNotification(err.message || 'Error al guardar el artículo.', 'error')
+    } catch (err: unknown) {
+      const errorObj = err as Error
+      showNotification(errorObj.message || 'Error al guardar el artículo.', 'error')
     } finally {
       setActionLoading(false)
     }
@@ -303,34 +268,30 @@ export default function InventoryDashboardPage() {
       showNotification('Almacén/Bodega registrado con éxito.')
       setNewWarehouse({ name: '', department_type: 'general', location_description: '' })
       await loadInventoryData(user.tenant_id)
-    } catch (err: any) {
-      showNotification(err.message || 'Error al guardar almacén.', 'error')
+    } catch (err: unknown) {
+      const errorObj = err as Error
+      showNotification(errorObj.message || 'Error al guardar almacén.', 'error')
     } finally {
       setActionLoading(false)
     }
   }
 
-  // ==========================================
-  // GESTIÓN DE LÍNEAS TEMPORALES DE COMPRA
-  // ==========================================
   const addPoLine = () => {
     if (!tempLineItem.inventory_item_id || tempLineItem.quantity <= 0 || tempLineItem.unit_cost < 0) {
       showNotification('Complete los campos del artículo con valores mayores a cero.', 'error')
       return
     }
 
-    // Evitar duplicación consolidando la línea si ya existe en la lista
     const existingIndex = poLines.findIndex(line => line.inventory_item_id === tempLineItem.inventory_item_id)
     if (existingIndex > -1) {
       const updatedLines = [...poLines]
       updatedLines[existingIndex].quantity += tempLineItem.quantity
-      updatedLines[existingIndex].unit_cost = tempLineItem.unit_cost // actualizar al costo más reciente
+      updatedLines[existingIndex].unit_cost = tempLineItem.unit_cost
       setPoLines(updatedLines)
     } else {
       setPoLines([...poLines, { ...tempLineItem }])
     }
 
-    // Resetear item temporal
     setTempLineItem({ inventory_item_id: '', quantity: 1, unit_cost: 0 })
   }
 
@@ -338,12 +299,10 @@ export default function InventoryDashboardPage() {
     setPoLines(poLines.filter((_, i) => i !== index))
   }
 
-  // Costo total acumulado de la orden de compra que se está construyendo
   const poLinesTotal = useMemo(() => {
     return poLines.reduce((acc, curr) => acc + (curr.quantity * curr.unit_cost), 0)
   }, [poLines])
 
-  // Cambios de selección de artículos auto-completan el costo promedio del catálogo
   const handleItemSelectionChange = (itemId: string) => {
     const selected = items.find(i => i.id === itemId)
     setTempLineItem(prev => ({
@@ -353,9 +312,6 @@ export default function InventoryDashboardPage() {
     }))
   }
 
-  // ==========================================
-  // LÓGICA DE RECEPCIÓN Y LOGÍSTICA TRANSACCIONAL
-  // ==========================================
   const executeStockReception = async (
     tenantId: string, 
     warehouseId: string, 
@@ -367,7 +323,6 @@ export default function InventoryDashboardPage() {
       const cost = Number(line.unit_cost)
       const itemId = line.inventory_item_id
 
-      // 1. Insertar movimiento de entrada
       const { error: movError } = await supabase.from('inventory_movements').insert({
         tenant_id: tenantId,
         warehouse_id: warehouseId,
@@ -381,7 +336,6 @@ export default function InventoryDashboardPage() {
       })
       if (movError) throw movError
 
-      // 2. Consultar o actualizar stock actual de la bodega destino
       const { data: existingStock } = await supabase
         .from('warehouse_stocks')
         .select('id, quantity')
@@ -406,19 +360,13 @@ export default function InventoryDashboardPage() {
         if (stockInsertError) throw stockInsertError
       }
 
-      // 3. Recálculo del Costo Promedio Ponderado del Catálogo (WACO)
-      // Obtenemos las existencias totales históricas de este ítem en toda la empresa para el cálculo ponderado correcto
       const { data: itemAllStocks } = await supabase
         .from('warehouse_stocks')
         .select('quantity')
         .eq('inventory_item_id', itemId)
 
       const currentTotalStockInAllWarehouses = (itemAllStocks || []).reduce((acc, curr) => acc + Number(curr.quantity), 0)
-      
-      // Stock previo a la suma de la recepción
       const oldTotalStock = Math.max(0, currentTotalStockInAllWarehouses - qty)
-
-      // Costo actual del ítem
       const currentItem = items.find(i => i.id === itemId)
       const oldAverageCost = currentItem ? currentItem.average_cost : 0
 
@@ -427,7 +375,6 @@ export default function InventoryDashboardPage() {
         calculatedNewAverageCost = ((oldAverageCost * oldTotalStock) + (qty * cost)) / currentTotalStockInAllWarehouses
       }
 
-      // Guardar el nuevo costo promedio redondeado a dos cifras
       calculatedNewAverageCost = Math.round(calculatedNewAverageCost * 100) / 100
 
       const { error: itemCostUpdateError } = await supabase
@@ -439,7 +386,6 @@ export default function InventoryDashboardPage() {
     }
   }
 
-  // Guardar y consolidar la Orden de Compra
   const handleCreatePurchaseOrder = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user || !poSupplierId || !poWarehouseId || poLines.length === 0) {
@@ -449,7 +395,6 @@ export default function InventoryDashboardPage() {
     setActionLoading(true)
 
     try {
-      // 1. Crear la cabecera de la Orden de Compra
       const { data: createdPO, error: poError } = await supabase
         .from('purchase_orders')
         .insert({
@@ -464,7 +409,6 @@ export default function InventoryDashboardPage() {
 
       if (poError || !createdPO) throw poError || new Error('No se pudo generar la orden.')
 
-      // 2. Crear las líneas de items asociadas
       const itemsToInsert = poLines.map(line => ({
         purchase_order_id: createdPO.id,
         inventory_item_id: line.inventory_item_id,
@@ -479,33 +423,30 @@ export default function InventoryDashboardPage() {
 
       if (itemsError) throw itemsError
 
-      // 3. Si se marcó como recibida de forma directa, aplicar la afectación de stocks inmediatamente
       if (poStatusDirect === 'received') {
         await executeStockReception(user.tenant_id, poWarehouseId, createdPO.id, poLines)
-        showNotification('Orden de compra guardada, recibida y existencias actualizadas en bodega.')
+        showNotification('Orden de compra guardada, recibida y existencias actualizadas.')
       } else {
         showNotification('Orden de compra guardada en estado Pendiente.')
       }
 
-      // Resetear formulario completo
       setPoSupplierId('')
       setPoWarehouseId('')
       setPoLines([])
       await loadInventoryData(user.tenant_id)
-    } catch (err: any) {
-      showNotification(err.message || 'Error al procesar la orden de compra.', 'error')
+    } catch (err: unknown) {
+      const errorObj = err as Error
+      showNotification(errorObj.message || 'Error al procesar la orden de compra.', 'error')
     } finally {
       setActionLoading(false)
     }
   }
 
-  // Recepción posterior de una Orden de Compra que estaba en estado "Pendiente"
   const handleReceivePendingOrder = async (order: PurchaseOrder) => {
     if (!user) return
     setActionLoading(true)
 
     try {
-      // 1. Actualizar estado de la cabecera en BD
       const { error: statusError } = await supabase
         .from('purchase_orders')
         .update({ status: 'received' })
@@ -513,28 +454,24 @@ export default function InventoryDashboardPage() {
 
       if (statusError) throw statusError
 
-      // Re-formatear las líneas para procesar stocks
       const linesToProcess = order.purchase_order_items.map(item => ({
         inventory_item_id: item.inventory_item_id,
         quantity: item.quantity,
         unit_cost: item.unit_cost
       }))
 
-      // 2. Ejecutar la logística física de entrada
       await executeStockReception(user.tenant_id, order.destination_warehouse_id, order.id, linesToProcess)
 
-      showNotification(`Orden ${order.id.slice(0, 8).toUpperCase()} recibida físicamente. Stock y costo promedio actualizados.`)
+      showNotification('Orden recibida físicamente. Stock actualizado.')
       await loadInventoryData(user.tenant_id)
-    } catch (err: any) {
-      showNotification(err.message || 'Error en la recepción de mercadería.', 'error')
+    } catch (err: unknown) {
+      const errorObj = err as Error
+      showNotification(errorObj.message || 'Error en la recepción de mercadería.', 'error')
     } finally {
       setActionLoading(false)
     }
   }
 
-  // ==========================================
-  // FILTRADO DE DATOS EN TIEMPO REAL
-  // ==========================================
   const filteredStocks = useMemo(() => {
     return stocks.filter(stock => {
       const matchWarehouse = stockFilterWarehouse === 'all' || stock.warehouse_id === stockFilterWarehouse
@@ -561,8 +498,6 @@ export default function InventoryDashboardPage() {
     )
   }, [suppliers, searchQuery])
 
-
-  // Componente esqueleto de carga
   if (loading) {
     return (
       <div className={`min-h-screen flex items-center justify-center transition-colors duration-500 ${darkMode ? 'bg-[#030712] text-white' : 'bg-slate-100 text-slate-800'}`}>
@@ -577,11 +512,9 @@ export default function InventoryDashboardPage() {
   return (
     <div className={`min-h-screen transition-colors duration-500 p-4 sm:p-8 relative overflow-hidden ${darkMode ? 'bg-[#030712] text-white' : 'bg-slate-50 text-slate-900'}`}>
       
-      {/* Efecto de iluminación ambiental de fondo */}
       <div className={`absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full blur-[140px] pointer-events-none transition-all duration-700 ${darkMode ? 'bg-blue-900/10' : 'bg-blue-300/20'}`} />
       <div className={`absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full blur-[160px] pointer-events-none transition-all duration-700 ${darkMode ? 'bg-emerald-900/10' : 'bg-emerald-300/15'}`} />
 
-      {/* Banner de Notificaciones Personalizado */}
       {notification && (
         <div className={`fixed top-5 right-5 z-50 flex items-center gap-3 p-4 rounded-2xl shadow-2xl backdrop-blur-md border animate-bounce ${
           notification.type === 'success' 
@@ -595,7 +528,6 @@ export default function InventoryDashboardPage() {
 
       <div className="relative z-10 max-w-7xl mx-auto space-y-8">
         
-        {/* Encabezado Principal */}
         <header className={`flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6 rounded-3xl backdrop-blur-2xl border transition-all duration-500 shadow-xl ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white/70 border-slate-200/80 shadow-slate-200/50'}`}>
           <div className="flex items-center space-x-4">
             <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shadow-md ${darkMode ? 'bg-gradient-to-tr from-blue-600 to-emerald-500 text-white' : 'bg-gradient-to-tr from-blue-500 to-emerald-400 text-white'}`}>
@@ -611,11 +543,17 @@ export default function InventoryDashboardPage() {
 
           <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
             <button 
+              onClick={() => router.push('/reception')}
+              className={`px-4 py-3 rounded-xl font-bold text-xs sm:text-sm transition border ${darkMode ? 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'}`}
+            >
+              Ir a Recepción
+            </button>
+            <button 
               onClick={() => setDarkMode(!darkMode)}
               className={`p-3 rounded-xl border transition-all duration-300 flex items-center justify-center ${darkMode ? 'bg-white/5 border-white/10 text-yellow-300 hover:bg-white/10' : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'}`}
               title="Alternar Modo Oscuro/Claro"
             >
-              {darkMode ? '☀️ Clásico' : '🌙 Elegante'}
+              {darkMode ? '☀️' : '🌙'}
             </button>
             <button 
               onClick={async () => { await supabase.auth.signOut(); router.push('/login'); }}
@@ -630,7 +568,6 @@ export default function InventoryDashboardPage() {
           </div>
         </header>
 
-        {/* Pestañas de Navegación del Módulo Logístico */}
         <nav className={`flex flex-wrap gap-2 p-2 rounded-2xl backdrop-blur-xl border transition-all duration-500 ${darkMode ? 'bg-white/[0.02] border-white/10' : 'bg-slate-200/60 border-slate-200'}`}>
           <button 
             onClick={() => { setActiveTab('stocks'); setSearchQuery(''); }}
@@ -684,7 +621,6 @@ export default function InventoryDashboardPage() {
           </button>
         </nav>
 
-        {/* Buscador Contextual Común en la parte superior */}
         {activeTab !== 'warehouses' && activeTab !== 'orders' && (
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
@@ -716,9 +652,6 @@ export default function InventoryDashboardPage() {
           </div>
         )}
 
-        {/* ==========================================
-            PESTAÑA 1: EXISTENCIAS EN ALMACÉN (STOCKS)
-           ========================================== */}
         {activeTab === 'stocks' && (
           <div className="space-y-4">
             <div className="flex justify-between items-center">
@@ -785,12 +718,8 @@ export default function InventoryDashboardPage() {
           </div>
         )}
 
-        {/* ==========================================
-            PESTAÑA 2: CATÁLOGO DE ÍTEMS / INSUMOS
-           ========================================== */}
         {activeTab === 'items' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Lista del catálogo */}
             <div className="lg:col-span-2 space-y-4">
               <h2 className="text-xl font-extrabold tracking-wide">Fichas de Insumos Registrados</h2>
               {filteredItems.length === 0 ? (
@@ -827,7 +756,6 @@ export default function InventoryDashboardPage() {
               )}
             </div>
 
-            {/* Formulario de Registro de Nuevo Ítem */}
             <div>
               <div className={`p-6 rounded-3xl border shadow-xl sticky top-6 ${darkMode ? 'bg-white/[0.02] border-white/10' : 'bg-white border-slate-200'}`}>
                 <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
@@ -909,12 +837,8 @@ export default function InventoryDashboardPage() {
           </div>
         )}
 
-        {/* ==========================================
-            PESTAÑA 3: ALMACENES (WAREHOUSES)
-           ========================================== */}
         {activeTab === 'warehouses' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Lista de Almacenes */}
             <div className="lg:col-span-2 space-y-4">
               <h2 className="text-xl font-extrabold tracking-wide">Bodegas y Almacenes Físicos</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -942,7 +866,6 @@ export default function InventoryDashboardPage() {
               </div>
             </div>
 
-            {/* Formulario Nueva Bodega */}
             <div>
               <div className={`p-6 rounded-3xl border shadow-xl sticky top-6 ${darkMode ? 'bg-white/[0.02] border-white/10' : 'bg-white border-slate-200'}`}>
                 <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
@@ -965,7 +888,7 @@ export default function InventoryDashboardPage() {
                     <label className="block text-xs uppercase tracking-wider font-extrabold mb-1.5 opacity-85">Departamento Asociado</label>
                     <select 
                       value={newWarehouse.department_type} 
-                      onChange={e => setNewWarehouse({...newWarehouse, department_type: e.target.value as any})} 
+                      onChange={e => setNewWarehouse({...newWarehouse, department_type: e.target.value as Warehouse['department_type']})} 
                       className={`w-full px-4 py-3 rounded-xl border text-sm ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'}`}
                     >
                       <option value="general">Administrativo / General</option>
@@ -981,7 +904,7 @@ export default function InventoryDashboardPage() {
                     <textarea 
                       value={newWarehouse.location_description} 
                       onChange={e => setNewWarehouse({...newWarehouse, location_description: e.target.value})} 
-                      placeholder="Detalles sobre dónde se ubica físicamente en el hotel o restaurante..."
+                      placeholder="Detalles sobre dónde se ubica físicamente..."
                       className={`w-full px-4 py-3 rounded-xl border text-sm ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'}`}
                       rows={3}
                     />
@@ -1000,12 +923,8 @@ export default function InventoryDashboardPage() {
           </div>
         )}
 
-        {/* ==========================================
-            PESTAÑA 4: PROVEEDORES (SUPPLIERS)
-           ========================================== */}
         {activeTab === 'suppliers' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Listado de Proveedores */}
             <div className="lg:col-span-2 space-y-4">
               <h2 className="text-xl font-extrabold tracking-wide">Proveedores Logísticos</h2>
               {filteredSuppliers.length === 0 ? (
@@ -1039,7 +958,6 @@ export default function InventoryDashboardPage() {
               )}
             </div>
 
-            {/* Formulario Nuevo Proveedor */}
             <div>
               <div className={`p-6 rounded-3xl border shadow-xl sticky top-6 ${darkMode ? 'bg-white/[0.02] border-white/10' : 'bg-white border-slate-200'}`}>
                 <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
@@ -1105,14 +1023,10 @@ export default function InventoryDashboardPage() {
           </div>
         )}
 
-        {/* =========================================================
-            PESTAÑA 5: ÓRDENES DE COMPRA Y RECEPCIÓN (EL NÚCLEO)
-           ========================================================= */}
         {activeTab === 'orders' && (
           <div className="space-y-8 animate-fadeIn">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
               
-              {/* Creador de Órdenes de Compra */}
               <div className="lg:col-span-5 space-y-4">
                 <div className={`p-6 rounded-3xl border shadow-xl ${darkMode ? 'bg-white/[0.02] border-white/10' : 'bg-white border-slate-200'}`}>
                   <h3 className="text-xl font-black mb-5 flex items-center gap-2">
@@ -1120,7 +1034,6 @@ export default function InventoryDashboardPage() {
                   </h3>
                   <form onSubmit={handleCreatePurchaseOrder} className="space-y-5">
                     
-                    {/* Proveedor y Bodega de destino */}
                     <div className="space-y-3">
                       <div>
                         <label className="block text-xs uppercase tracking-wider font-extrabold mb-1.5 opacity-85">Proveedor Originador</label>
@@ -1153,7 +1066,6 @@ export default function InventoryDashboardPage() {
                       </div>
                     </div>
 
-                    {/* CONSTRUCTOR DE DETALLE DE COMPRA */}
                     <div className={`p-4 rounded-2xl border ${darkMode ? 'bg-white/[0.02] border-white/5' : 'bg-slate-50 border-slate-200'}`}>
                       <h4 className="text-xs uppercase font-extrabold mb-3 tracking-widest text-slate-400">Agregar Detalle / Producto</h4>
                       
@@ -1206,7 +1118,6 @@ export default function InventoryDashboardPage() {
                       </div>
                     </div>
 
-                    {/* VISTA PREVIA DE LÍNEAS DE COMPRA */}
                     <div className="space-y-2">
                       <h4 className="text-xs uppercase font-extrabold tracking-widest text-slate-400">Detalles en esta orden ({poLines.length})</h4>
                       {poLines.length === 0 ? (
@@ -1242,7 +1153,6 @@ export default function InventoryDashboardPage() {
                       )}
                     </div>
 
-                    {/* Selección de flujo de recepción y consolidación */}
                     <div className="border-t border-slate-200/40 dark:border-white/5 pt-4 space-y-4">
                       <div className="flex justify-between items-center text-sm font-extrabold">
                         <span>Total de Compra (Q):</span>
@@ -1278,7 +1188,6 @@ export default function InventoryDashboardPage() {
                 </div>
               </div>
 
-              {/* Historial y Acciones de Recepción */}
               <div className="lg:col-span-7 space-y-4">
                 <h2 className="text-xl font-extrabold tracking-wide">Órdenes de Compra y Recepción Física</h2>
                 
@@ -1293,7 +1202,6 @@ export default function InventoryDashboardPage() {
                         darkMode ? 'bg-white/[0.02] border-white/5 hover:border-white/10' : 'bg-white border-slate-200 shadow-sm'
                       }`}>
                         
-                        {/* Cabecera del Documento de Compra */}
                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b dark:border-white/5 border-slate-200/60">
                           <div>
                             <div className="flex items-center gap-2">
@@ -1315,7 +1223,6 @@ export default function InventoryDashboardPage() {
                           </div>
                         </div>
 
-                        {/* Relación Comercial */}
                         <div className="grid grid-cols-2 gap-4 py-3 text-xs">
                           <div>
                             <p className="text-slate-400 font-bold">Proveedor:</p>
@@ -1327,7 +1234,6 @@ export default function InventoryDashboardPage() {
                           </div>
                         </div>
 
-                        {/* Líneas Físicas del Historial */}
                         <div className={`p-3 rounded-2xl ${darkMode ? 'bg-black/30' : 'bg-slate-50'} text-xs my-3`}>
                           <p className="font-bold text-slate-400 mb-2 uppercase text-[10px] tracking-wider">Productos de la Orden</p>
                           <div className="space-y-2">
@@ -1342,7 +1248,6 @@ export default function InventoryDashboardPage() {
                           </div>
                         </div>
 
-                        {/* Botón de Afectación de Stock si está pendiente */}
                         {po.status === 'pending' && (
                           <button
                             type="button"
