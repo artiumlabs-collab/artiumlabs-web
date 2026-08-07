@@ -98,7 +98,7 @@ interface GuestActivity {
   id: string
   reservation_date: string
   status: string
-  activities: { title: string } | null
+  activities: { title: string; price?: number } | null
 }
 
 interface Coupon {
@@ -125,12 +125,13 @@ export default function ReceptionDashboard() {
   const [inventoryCatalog, setInventoryCatalog] = useState<InventoryItem[]>([])
   const [warehouseStocks, setWarehouseStocks] = useState<WarehouseStock[]>([])
 
-  // Sincronización de Tracking
+  // Sincronización de Tracking & Desglose
   const [trackedBooking, setTrackedBooking] = useState<Booking | null>(null)
   const [guestOrders, setGuestOrders] = useState<GuestOrder[]>([])
   const [guestActivities, setGuestActivities] = useState<GuestActivity[]>([])
   const [loadingTracking, setLoadingTracking] = useState(false)
   const [checkoutConfirmOpen, setCheckoutConfirmOpen] = useState(false)
+  const [showItemizedBreakdown, setShowItemizedBreakdown] = useState(false)
 
   // Asignación Express
   const [quickModalRoom, setQuickModalRoom] = useState<Room | null>(null)
@@ -157,7 +158,7 @@ export default function ReceptionDashboard() {
   const [extraInventoryQty, setExtraInventoryQty] = useState<number>(1)
   const [extraInventoryCategoryFilter, setExtraInventoryCategoryFilter] = useState('all')
 
-  // Cupones dinámicos (Conectados a Supabase)
+  // Cupones dinámicos
   const [couponCode, setCouponCode] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null)
 
@@ -270,6 +271,23 @@ export default function ReceptionDashboard() {
     return map
   }, [bookings])
 
+  // Cálculo financiero analítico por Huésped para el Directorio VIP
+  const guestFinancialSummary = useMemo(() => {
+    const summary: Record<string, { totalSpent: number; lodging: number; restaurant: number; activities: number; extras: number }> = {}
+    
+    bookings.forEach(b => {
+      if (!b.guest_id) return
+      if (!summary[b.guest_id]) {
+        summary[b.guest_id] = { totalSpent: 0, lodging: 0, restaurant: 0, activities: 0, extras: 0 }
+      }
+      if (b.status !== 'cancelled') {
+        summary[b.guest_id].lodging += Number(b.total_amount || 0)
+        summary[b.guest_id].totalSpent += Number(b.total_amount || 0)
+      }
+    })
+    return summary
+  }, [bookings])
+
   const itemStockMap = useMemo(() => {
     const map: Record<string, number> = {}
     warehouseStocks.forEach(st => {
@@ -282,6 +300,7 @@ export default function ReceptionDashboard() {
     setTrackedBooking(booking)
     setLoadingTracking(true)
     setCheckoutConfirmOpen(false)
+    setShowItemizedBreakdown(false)
     try {
       const { data: orders } = await supabase
         .from('orders')
@@ -291,7 +310,7 @@ export default function ReceptionDashboard() {
 
       const { data: acts } = await supabase
         .from('activity_reservations')
-        .select('id, reservation_date, status, activities(title)')
+        .select('id, reservation_date, status, activities(title, price)')
         .eq('booking_id', booking.id)
       setGuestActivities((acts as unknown as GuestActivity[]) || [])
     } catch (err) {
@@ -300,6 +319,32 @@ export default function ReceptionDashboard() {
       setLoadingTracking(false)
     }
   }
+
+  // Desglose detallado calculado para el tracking en vivo
+  const itemizedBreakdown = useMemo(() => {
+    let lodging = trackedBooking ? Number(trackedBooking.total_amount) : 0
+    let restaurantTotal = 0
+    let inventoryExtrasTotal = 0
+    let freeExtrasTotal = 0
+
+    guestOrders.forEach(ord => {
+      if (ord.order_type === 'dine_in' || ord.order_type === 'room_service' || ord.order_type === 'takeaway') {
+        restaurantTotal += Number(ord.total_amount)
+      } else if (ord.order_type === 'inventory_supply') {
+        inventoryExtrasTotal += Number(ord.total_amount)
+      } else {
+        freeExtrasTotal += Number(ord.total_amount)
+      }
+    })
+
+    return {
+      lodging,
+      restaurantTotal,
+      inventoryExtrasTotal,
+      freeExtrasTotal,
+      grandTotal: lodging + restaurantTotal + inventoryExtrasTotal + freeExtrasTotal
+    }
+  }, [trackedBooking, guestOrders])
 
   const getCalculatedRoomPrice = (room: Room, useSeasonal: boolean = true): number => {
     let base = room.base_price || 0
@@ -392,6 +437,7 @@ export default function ReceptionDashboard() {
       showToast('Check-out procesado. La unidad ha pasado a limpieza.')
       setTrackedBooking(null)
       setCheckoutConfirmOpen(false)
+      setShowItemizedBreakdown(false)
       await fetchFrontDeskData(user.tenant_id)
     } catch (err: unknown) {
       const errObj = err as Error
@@ -401,9 +447,6 @@ export default function ReceptionDashboard() {
     }
   }
 
-  // ==========================================
-  // VALIDACIÓN DE CUPONES DINÁMICA (SUPABASE)
-  // ==========================================
   const handleValidateCoupon = async (targetScope: 'alojamiento' | 'restaurante' | 'actividades') => {
     if (!couponCode.trim() || !user) {
       showToast('Escriba un código de cupón para validar.', 'error')
@@ -1229,26 +1272,64 @@ export default function ReceptionDashboard() {
               </div>
             </div>
 
-            {/* TRACKING SIDEBAR & EXTRA CHARGES */}
+            {/* TRACKING SIDEBAR & DESGLOSE EN VIVO */}
             <div>
               <div className={`p-6 rounded-3xl border shadow-xl sticky top-6 ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white border-slate-200'}`}>
-                <h3 className="text-lg font-bold mb-3">📡 Tracking & Cargos en Vivo</h3>
+                <h3 className="text-lg font-bold mb-3">📡 Tracking & Consumos en Vivo</h3>
                 
                 {trackedBooking ? (
                   <div className="space-y-4 text-xs">
-                    <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20">
-                      <p className="font-bold text-sm text-indigo-400">{trackedBooking.guests?.full_name}</p>
-                      <p className="text-slate-400 mt-0.5">Ubicación: <span className="capitalize">{trackedBooking.rooms?.room_number.toLowerCase()}</span></p>
-                      <p className="text-slate-400">PIN Cerradura: <span className="font-mono text-white font-bold">{trackedBooking.room_pin || 'N/A'}</span></p>
-                      <p className="text-emerald-400 font-extrabold mt-1">Cuenta Acumulada: Q {trackedBooking.total_amount.toFixed(2)}</p>
+                    
+                    {/* TARJETA RESUMEN CLICKABLE PARA DESGLOSE */}
+                    <div 
+                      onClick={() => setShowItemizedBreakdown(!showItemizedBreakdown)}
+                      className="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 cursor-pointer hover:border-indigo-400 transition"
+                    >
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <p className="font-bold text-sm text-indigo-400">{trackedBooking.guests?.full_name}</p>
+                          <p className="text-slate-400 mt-0.5">Ubicación: <span className="capitalize">{trackedBooking.rooms?.room_number.toLowerCase()}</span></p>
+                          <p className="text-slate-400">PIN: <span className="font-mono text-white font-bold">{trackedBooking.room_pin || 'N/A'}</span></p>
+                        </div>
+                        <span className="text-[10px] font-bold underline text-indigo-300">
+                          {showItemizedBreakdown ? 'Ocultar Desglose 🔼' : 'Ver Desglose 🔽'}
+                        </span>
+                      </div>
+                      <div className="mt-2 pt-2 border-t border-indigo-500/20 flex justify-between items-center">
+                        <span className="text-slate-300">Total Acumulado:</span>
+                        <span className="text-emerald-400 font-black text-sm">Q {itemizedBreakdown.grandTotal.toFixed(2)}</span>
+                      </div>
                     </div>
 
-                    {/* CONTROL DE CHECK-OUT EXPRESS INTEGRADO */}
+                    {/* ACORDEÓN DE DESGLOSE DETALLADO */}
+                    {showItemizedBreakdown && (
+                      <div className={`p-3 rounded-2xl border space-y-2 animate-fadeIn text-[11px] ${darkMode ? 'bg-black/30 border-white/10' : 'bg-slate-100 border-slate-300'}`}>
+                        <p className="font-extrabold text-indigo-300 border-b border-white/5 pb-1">📑 Desglose de Cuenta</p>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Hospedaje base / Noches:</span>
+                          <span className="font-bold">Q {itemizedBreakdown.lodging.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Restaurante / Comandas:</span>
+                          <span className="font-bold text-amber-400">Q {itemizedBreakdown.restaurantTotal.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Insumos de Inventario (Extras):</span>
+                          <span className="font-bold text-emerald-400">Q {itemizedBreakdown.inventoryExtrasTotal.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Cargos Libres / Varios:</span>
+                          <span className="font-bold text-purple-400">Q {itemizedBreakdown.freeExtrasTotal.toFixed(2)}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* CONTROL DE CHECK-OUT CON DESGLOSE PREVIO */}
                     <div className="p-3 rounded-2xl border border-rose-500/30 bg-rose-500/5 space-y-2">
                       <h4 className="font-bold text-rose-400">🚪 Salida / Check-Out</h4>
                       {checkoutConfirmOpen ? (
                         <div className="space-y-2">
-                          <p className="text-[10px] text-slate-300">¿Confirmar salida física y liquidar cuenta de <strong>Q {trackedBooking.total_amount.toFixed(2)}</strong>?</p>
+                          <p className="text-[10px] text-slate-300">¿Liquidar cuenta total de <strong>Q {itemizedBreakdown.grandTotal.toFixed(2)}</strong> y liberar unidad?</p>
                           <div className="grid grid-cols-2 gap-2">
                             <button 
                               type="button" 
@@ -1272,7 +1353,7 @@ export default function ReceptionDashboard() {
                           onClick={() => setCheckoutConfirmOpen(true)}
                           className="w-full py-2 bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white font-bold rounded-xl transition text-[11px] border border-rose-500/30"
                         >
-                          Procesar Check-Out Express
+                          Procesar Check-Out & Liquidación
                         </button>
                       )}
                     </div>
@@ -1293,7 +1374,7 @@ export default function ReceptionDashboard() {
                             required
                             value={extraAmenityName}
                             onChange={e => setExtraAmenityName(e.target.value)}
-                            placeholder="Descripción (Ej: Desayuno)"
+                            placeholder="Descripción (Ej: Reparación, Minibar)"
                             className={`w-full px-3 py-2 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200'}`}
                           />
                           <input 
@@ -1515,13 +1596,13 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* TAB 3: DIRECTORIO DE HUÉSPEDES */}
+        {/* TAB 3: DIRECTORIO DE HUÉSPEDES (CON GASTO ACUMULADO Y DESGLOSE) */}
         {activeTab === 'guests' && (
           <div className="space-y-4 animate-fadeIn">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
-                <h2 className="text-xl font-extrabold tracking-wide">Directorio de Huéspedes</h2>
-                <p className="text-xs text-slate-400 mt-1">Los huéspedes más recurrentes aparecen con prioridad en la parte superior.</p>
+                <h2 className="text-xl font-extrabold tracking-wide">Directorio de Huéspedes & Historial Financiero</h2>
+                <p className="text-xs text-slate-400 mt-1">Ranking VIP por recurrencia y resumen de gasto histórico acumulado en Quetzales.</p>
               </div>
 
               <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
@@ -1542,9 +1623,10 @@ export default function ReceptionDashboard() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {sortedAndFilteredGuests.map(g => {
                 const recurrenceCount = guestRecurrenceMap[g.id] || 0
+                const financials = guestFinancialSummary[g.id] || { totalSpent: 0, lodging: 0, restaurant: 0, activities: 0, extras: 0 }
                 return (
                   <div key={g.id} className={`p-5 rounded-3xl border flex flex-col justify-between ${
                     darkMode ? 'bg-white/[0.03] border-white/10 hover:border-indigo-500/20' : 'bg-white border-slate-200 shadow-sm hover:border-indigo-300'
@@ -1559,10 +1641,29 @@ export default function ReceptionDashboard() {
                         )}
                       </div>
                       
-                      <div className="text-xs text-slate-400 space-y-1 mt-3">
+                      <div className="text-xs text-slate-400 space-y-1 mt-2">
                         <p>📞 Teléfono: <strong className="text-white">{g.phone}</strong></p>
                         <p>✉️ Email: <strong className="text-white">{g.email || 'N/A'}</strong></p>
-                        {g.document_id && <p className="text-[10px] text-indigo-400 font-mono">DPI: {g.document_id}</p>}
+                      </div>
+
+                      {/* RESUMEN FINANCIERO HISTÓRICO */}
+                      <div className={`mt-4 p-3 rounded-2xl border text-xs space-y-1 ${darkMode ? 'bg-black/30 border-white/5' : 'bg-slate-100 border-slate-200'}`}>
+                        <div className="flex justify-between font-bold text-emerald-400 border-b border-white/5 pb-1 mb-1">
+                          <span>Gasto Total Acumulado:</span>
+                          <span>Q {financials.totalSpent.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between text-[11px] text-slate-400">
+                          <span>• Hospedaje / Estancias:</span>
+                          <span className="font-semibold text-white">Q {financials.lodging.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between text-[11px] text-slate-400">
+                          <span>• Restaurante & Consumos:</span>
+                          <span className="font-semibold text-amber-400">Q {financials.restaurant.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between text-[11px] text-slate-400">
+                          <span>• Actividades & Extras:</span>
+                          <span className="font-semibold text-purple-400">Q {(financials.activities + financials.extras).toFixed(2)}</span>
+                        </div>
                       </div>
                     </div>
 
@@ -1571,7 +1672,7 @@ export default function ReceptionDashboard() {
                         onClick={() => handleDeleteGuest(g.id)}
                         className="flex-1 py-1.5 rounded-lg text-[11px] font-bold border border-rose-500/20 hover:bg-rose-500 hover:text-white text-rose-400 transition"
                       >
-                        Remover ✕
+                        Remover del Directorio ✕
                       </button>
                     </div>
                   </div>
