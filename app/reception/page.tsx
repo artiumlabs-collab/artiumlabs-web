@@ -31,9 +31,16 @@ interface Room {
   room_number: string
   room_type: string
   status: 'available' | 'occupied' | 'cleaning' | 'maintenance'
-  rate_id?: string
   amenities?: RoomAmenity[]
   is_event_saloon?: boolean
+  capacity?: number
+  description?: string
+  check_in_time?: string
+  check_out_time?: string
+  base_price?: number
+  discount_percentage?: number
+  seasonal_offer_name?: string
+  seasonal_offer_price?: number
   room_rates?: RoomRate | RoomRate[] | null
 }
 
@@ -97,15 +104,26 @@ export default function ReceptionDashboard() {
   const [qGuestPhone, setQGuestPhone] = useState('')
   const [qCheckOut, setQCheckOut] = useState('')
 
-  const [adminEditingRoom, setAdminEditingRoom] = useState<Room | null>(null)
-  const [newRoomNumber, setNewRoomNumber] = useState('')
-  const [newRoomType, setNewRoomType] = useState('Standard')
-  const [newRoomIsSaloon, setNewRoomIsSaloon] = useState(false)
-  const [newRoomAmenities, setNewRoomAmenities] = useState<RoomAmenity[]>([
-    { item: 'Toallas de baño', qty: 2 },
-    { item: 'Jabón corporal', qty: 2 },
-    { item: 'Papel higiénico', qty: 1 }
-  ])
+  // Estados expandidos para el formulario avanzado de Unidades (Admin)
+  const [successModalOpen, setSuccessModalOpen] = useState(false)
+  const [roomForm, setRoomForm] = useState({
+    room_number: '',
+    room_type: 'Standard',
+    is_event_saloon: false,
+    capacity: 2,
+    description: '',
+    check_in_time: '15:00',
+    check_out_time: '11:00',
+    base_price: 150,
+    discount_percentage: 0,
+    seasonal_offer_name: '',
+    seasonal_offer_price: 0,
+    amenities: [
+      { item: 'Toallas de baño', qty: 2 },
+      { item: 'Jabón corporal', qty: 2 },
+      { item: 'Papel higiénico', qty: 1 }
+    ] as RoomAmenity[]
+  })
 
   const router = useRouter()
 
@@ -190,6 +208,7 @@ export default function ReceptionDashboard() {
   }
 
   const getRoomPrice = (room: Room): number => {
+    if (room.base_price) return room.base_price
     if (!room.room_rates) return 0
     if (Array.isArray(room.room_rates)) return room.room_rates[0]?.price_per_night || 0
     return room.room_rates.price_per_night || 0
@@ -268,51 +287,64 @@ export default function ReceptionDashboard() {
     }
   }
 
-  const handleSaveAdminRoom = async (e: React.FormEvent) => {
+  // Guardar Unidad Avanzada y disparar Modal de Éxito
+  const handleSaveRoomForm = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user) return
     setActionLoading(true)
 
     try {
-      if (adminEditingRoom) {
-        const { error } = await supabase
-          .from('rooms')
-          .update({
-            room_number: newRoomNumber,
-            room_type: newRoomType,
-            is_event_saloon: newRoomIsSaloon,
-            amenities: newRoomAmenities
-          })
-          .eq('id', adminEditingRoom.id)
-        if (error) throw error
-        showToast('Habitación actualizada.')
-      } else {
-        const { error } = await supabase
-          .from('rooms')
-          .insert({
-            tenant_id: user.tenant_id,
-            room_number: newRoomNumber,
-            room_type: newRoomType,
-            status: 'available',
-            is_event_saloon: newRoomIsSaloon,
-            amenities: newRoomAmenities
-          })
-        if (error) throw error
-        showToast('Nueva unidad registrada.')
-      }
+      const { error } = await supabase
+        .from('rooms')
+        .insert({
+          tenant_id: user.tenant_id,
+          room_number: roomForm.room_number.trim(),
+          room_type: roomForm.room_type,
+          status: 'available',
+          is_event_saloon: roomForm.is_event_saloon,
+          capacity: roomForm.capacity,
+          description: roomForm.description,
+          check_in_time: roomForm.check_in_time,
+          check_out_time: roomForm.check_out_time,
+          base_price: roomForm.base_price,
+          discount_percentage: roomForm.discount_percentage,
+          seasonal_offer_name: roomForm.seasonal_offer_name,
+          seasonal_offer_price: roomForm.seasonal_offer_price,
+          amenities: roomForm.amenities
+        })
 
-      setAdminEditingRoom(null)
-      setNewRoomNumber('')
-      setNewRoomType('Standard')
-      setNewRoomIsSaloon(false)
+      if (error) throw error
+
       await fetchFrontDeskData(user.tenant_id)
+      setSuccessModalOpen(true) // Abrir modal de éxito interactivo
 
     } catch (err: unknown) {
       const errorObj = err as Error
-      showToast(errorObj.message || 'Error al guardar unidad', 'error')
+      showToast(errorObj.message || 'Error al registrar unidad', 'error')
     } finally {
       setActionLoading(false)
     }
+  }
+
+  const resetRoomForm = () => {
+    setRoomForm({
+      room_number: '',
+      room_type: 'Standard',
+      is_event_saloon: false,
+      capacity: 2,
+      description: '',
+      check_in_time: '15:00',
+      check_out_time: '11:00',
+      base_price: 150,
+      discount_percentage: 0,
+      seasonal_offer_name: '',
+      seasonal_offer_price: 0,
+      amenities: [
+        { item: 'Toallas de baño', qty: 2 },
+        { item: 'Jabón corporal', qty: 2 },
+        { item: 'Papel higiénico', qty: 1 }
+      ]
+    })
   }
 
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin'
@@ -333,6 +365,47 @@ export default function ReceptionDashboard() {
       
       <div className={`absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full blur-[140px] pointer-events-none transition-all duration-700 ${darkMode ? 'bg-indigo-900/10' : 'bg-indigo-300/20'}`} />
       <div className={`absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full blur-[160px] pointer-events-none transition-all duration-700 ${darkMode ? 'bg-emerald-900/10' : 'bg-emerald-300/15'}`} />
+
+      {/* MODAL DE ÉXITO: ¿REGISTRAR OTRA UNIDAD? */}
+      {successModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeIn">
+          <div className={`max-w-md w-full p-8 rounded-3xl border shadow-2xl text-center space-y-6 ${darkMode ? 'bg-slate-900 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'}`}>
+            <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-3xl">
+              ✨
+            </div>
+            <div>
+              <h3 className="text-xl font-black">¡Unidad Registrada con Éxito!</h3>
+              <p className="text-xs text-slate-400 mt-1">La unidad habitacional ya se encuentra disponible en el sistema.</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-black/20 border border-white/5 text-xs font-semibold">
+              ¿Quieres registrar otra unidad?
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                onClick={() => {
+                  setSuccessModalOpen(false)
+                  resetRoomForm()
+                }}
+                className="py-3 rounded-xl font-bold text-xs text-white bg-emerald-600 hover:bg-emerald-500 shadow-lg transition"
+              >
+                Sí, registrar otra ➕
+              </button>
+              <button
+                onClick={() => {
+                  setSuccessModalOpen(false)
+                  resetRoomForm()
+                  setActiveTab('rooms') // Redirige al dashboard/mapa de unidades
+                }}
+                className={`py-3 rounded-xl font-bold text-xs border transition ${darkMode ? 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10' : 'bg-slate-100 border-slate-200 text-slate-700'}`}
+              >
+                No, ir a Unidades 🏨
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className={`fixed top-6 right-6 z-50 flex items-center gap-3 p-4 rounded-2xl shadow-2xl backdrop-blur-md border animate-bounce ${
@@ -375,13 +448,13 @@ export default function ReceptionDashboard() {
           </div>
         </header>
 
-        {/* TABS */}
+        {/* TABS (Con la pestaña principal renombrada a "Unidades") */}
         <div className={`flex flex-wrap gap-2 p-1.5 rounded-2xl border ${darkMode ? 'bg-white/[0.02] border-white/10' : 'bg-slate-200/60 border-slate-200'}`}>
           <button 
             onClick={() => setActiveTab('rooms')}
             className={`px-5 py-3 rounded-xl font-bold text-xs sm:text-sm transition ${activeTab === 'rooms' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25' : 'text-slate-400 hover:text-white'}`}
           >
-            🛏️ Mapa de Unidades & Tracking
+            🏨 Unidades (Mapa & Tracking)
           </button>
           <button 
             onClick={() => setActiveTab('bookings')}
@@ -400,12 +473,12 @@ export default function ReceptionDashboard() {
               onClick={() => setActiveTab('admin-rooms')}
               className={`px-5 py-3 rounded-xl font-bold text-xs sm:text-sm transition ${activeTab === 'admin-rooms' ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/25' : 'text-emerald-400 hover:bg-emerald-500/10'}`}
             >
-              ⚙️ Configurar Habitaciones & Inventario (Admin)
+              ⚙️ Registrar Unidad & Tarifas (Admin)
             </button>
           )}
         </div>
 
-        {/* TAB 1 */}
+        {/* TAB 1: UNIDADES (MAPA) */}
         {activeTab === 'rooms' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-6">
@@ -460,11 +533,14 @@ export default function ReceptionDashboard() {
                             <p className="text-[10px] text-emerald-400 font-bold mt-1">👉 Click para ver consumo en vivo</p>
                           </div>
                         ) : (
-                          <div className="mt-3 text-xs text-slate-400">
-                            <p>Tipo: <strong className="text-white">{room.room_type}</strong></p>
-                            <p className="mt-0.5">Tarifa: <strong className="text-emerald-400">Q {getRoomPrice(room).toFixed(2)}</strong> / noche</p>
+                          <div className="mt-3 text-xs text-slate-400 space-y-1">
+                            <p>Tipo: <strong className="text-white">{room.room_type}</strong> {room.capacity ? `(Máx. ${room.capacity} pers.)` : ''}</p>
+                            <p>Tarifa Base: <strong className="text-emerald-400">Q {getRoomPrice(room).toFixed(2)}</strong> / noche</p>
+                            {room.seasonal_offer_price ? (
+                              <p className="text-amber-400 text-[10px]">🔥 Oferta ({room.seasonal_offer_name}): Q {room.seasonal_offer_price}</p>
+                            ) : null}
                             {room.status === 'available' && (
-                              <p className="text-[10px] text-indigo-400 font-bold mt-2">⚡ Click para Asignación Express</p>
+                              <p className="text-[10px] text-indigo-400 font-bold pt-1">⚡ Click para Asignación Express</p>
                             )}
                           </div>
                         )}
@@ -543,7 +619,7 @@ export default function ReceptionDashboard() {
                   </div>
                 ) : (
                   <p className="text-slate-400 text-xs py-8 text-center border border-dashed border-white/10 rounded-2xl">
-                    Haz clic en cualquier <strong>habitación ocupada</strong> del plano para rastrear en tiempo real sus pedidos de restaurante, room service y tours.
+                    Haz clic en cualquier <strong>habitación ocupada</strong> para rastrear en tiempo real sus pedidos de restaurante, room service y tours.
                   </p>
                 )}
               </div>
@@ -554,7 +630,7 @@ export default function ReceptionDashboard() {
 
         {/* MODAL QUICK ASSIGN */}
         {quickModalRoom && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeIn">
             <div className={`max-w-md w-full p-6 rounded-3xl border shadow-2xl ${darkMode ? 'bg-slate-900 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'}`}>
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-bold">⚡ Asignación Express (Hab. {quickModalRoom.room_number})</h3>
@@ -594,7 +670,7 @@ export default function ReceptionDashboard() {
                   />
                 </div>
                 <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                  Tarifa por noche: <strong>Q {getRoomPrice(quickModalRoom).toFixed(2)}</strong>
+                  Tarifa aplicada: <strong>Q {getRoomPrice(quickModalRoom).toFixed(2)}</strong>
                 </div>
 
                 <button 
@@ -609,7 +685,7 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* TAB 2 */}
+        {/* TAB 2: BOOKINGS */}
         {activeTab === 'bookings' && (
           <div className="space-y-4">
             <h2 className="text-xl font-extrabold tracking-wide">Gestión General de Reservas</h2>
@@ -659,7 +735,7 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* TAB 3 */}
+        {/* TAB 3: GUESTS */}
         {activeTab === 'guests' && (
           <div className="space-y-4">
             <h2 className="text-xl font-extrabold tracking-wide">Directorio de Huéspedes Registrados</h2>
@@ -675,82 +751,187 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* TAB 4: ADMIN ROOMS */}
+        {/* TAB 4: FORMULARIO AVANZADO DE REGISTRO DE UNIDADES (ADMIN) */}
         {activeTab === 'admin-rooms' && isAdmin && (
           <div className="max-w-3xl mx-auto space-y-6">
-            <div className={`p-6 rounded-3xl border shadow-xl ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white border-slate-200'}`}>
-              <h2 className="text-xl font-black mb-2">⚙️ Panel Administrador: Unidades e Inventario de Habitación</h2>
-              <p className="text-xs text-slate-400 mb-6">Cree o configure unidades habitacionales o salones de eventos, asignando las amenidades e ítems de inventario que contienen (toallas, jabones, papel, etc.).</p>
+            <div className={`p-8 rounded-3xl border shadow-xl ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white border-slate-200'}`}>
+              <h2 className="text-xl font-black mb-1">⚙️ Registrar Nueva Unidad o Salón</h2>
+              <p className="text-xs text-slate-400 mb-6">Configuración completa con tarifas por noche, ofertas de temporada, horarios y amenidades.</p>
 
-              <form onSubmit={handleSaveAdminRoom} className="space-y-4 text-xs">
-                <div className="grid grid-cols-2 gap-4">
+              <form onSubmit={handleSaveRoomForm} className="space-y-6 text-xs">
+                
+                {/* 1. Información General */}
+                <div className="space-y-4">
+                  <h3 className="font-extrabold text-indigo-400 uppercase tracking-widest text-[11px]">1. Información General</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block font-bold mb-1">Número / Identificador *</label>
+                      <input 
+                        type="text" 
+                        required 
+                        value={roomForm.room_number}
+                        onChange={e => setRoomForm({...roomForm, room_number: e.target.value})}
+                        placeholder="Ej. 202 o Salón VIP"
+                        className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold mb-1">Tipo de Unidad</label>
+                      <input 
+                        type="text" 
+                        value={roomForm.room_type}
+                        onChange={e => setRoomForm({...roomForm, room_type: e.target.value})}
+                        placeholder="Suite, Doble, Ejecutiva..."
+                        className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold mb-1">Capacidad Máx. (Personas)</label>
+                      <input 
+                        type="number" 
+                        min="1"
+                        value={roomForm.capacity}
+                        onChange={e => setRoomForm({...roomForm, capacity: parseInt(e.target.value) || 1})}
+                        className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      />
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="block font-bold mb-1">Número / Identificador *</label>
-                    <input 
-                      type="text" 
-                      required 
-                      value={newRoomNumber}
-                      onChange={e => setNewRoomNumber(e.target.value)}
-                      placeholder="Ej. 105 o Salón Imperial"
-                      className={`w-full px-3 py-2.5 rounded-xl border ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                    <label className="block font-bold mb-1">Descripción Comercial / Comodidades</label>
+                    <textarea 
+                      value={roomForm.description}
+                      onChange={e => setRoomForm({...roomForm, description: e.target.value})}
+                      placeholder="Vista al mar, cama king size, jacuzzi privado..."
+                      className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      rows={2}
                     />
                   </div>
-                  <div>
-                    <label className="block font-bold mb-1">Tipo de Unidad</label>
+
+                  <div className="flex items-center gap-2 pt-1">
                     <input 
-                      type="text" 
-                      value={newRoomType}
-                      onChange={e => setNewRoomType(e.target.value)}
-                      placeholder="Suite, Doble, Ejecutivo..."
-                      className={`w-full px-3 py-2.5 rounded-xl border ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      type="checkbox"
+                      id="isSaloon"
+                      checked={roomForm.is_event_saloon}
+                      onChange={e => setRoomForm({...roomForm, is_event_saloon: e.target.checked})}
+                      className="w-4 h-4 text-indigo-600 rounded"
                     />
+                    <label htmlFor="isSaloon" className="font-bold select-none cursor-pointer">
+                      ¿Es un Salón de Eventos / Espacio Especial?
+                    </label>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <input 
-                    type="checkbox"
-                    id="isSaloon"
-                    checked={newRoomIsSaloon}
-                    onChange={e => setNewRoomIsSaloon(e.target.checked)}
-                    className="w-4 h-4 text-indigo-600 rounded"
-                  />
-                  <label htmlFor="isSaloon" className="font-bold select-none cursor-pointer">
-                    ¿Es un Salón de Eventos o Espacio Especial?
-                  </label>
+                {/* 2. Tarifas y Temporadas */}
+                <div className="space-y-4 pt-4 border-t border-white/10">
+                  <h3 className="font-extrabold text-emerald-400 uppercase tracking-widest text-[11px]">2. Tarifas y Ofertas de Temporada</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-bold mb-1">Precio Base por Noche (Q) *</label>
+                      <input 
+                        type="number" 
+                        step="0.01"
+                        min="0"
+                        required
+                        value={roomForm.base_price}
+                        onChange={e => setRoomForm({...roomForm, base_price: parseFloat(e.target.value) || 0})}
+                        className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold mb-1">Descuento Porcentual Promocional (%)</label>
+                      <input 
+                        type="number" 
+                        min="0" 
+                        max="100"
+                        value={roomForm.discount_percentage}
+                        onChange={e => setRoomForm({...roomForm, discount_percentage: parseFloat(e.target.value) || 0})}
+                        className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-black/20 border border-white/5">
+                    <div>
+                      <label className="block font-bold mb-1">Nombre de Oferta / Temporada</label>
+                      <input 
+                        type="text" 
+                        value={roomForm.seasonal_offer_name}
+                        onChange={e => setRoomForm({...roomForm, seasonal_offer_name: e.target.value})}
+                        placeholder="Ej. Temporada Alta / Verano 2026"
+                        className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold mb-1">Precio Especial de Temporada (Q)</label>
+                      <input 
+                        type="number" 
+                        step="0.01"
+                        min="0"
+                        value={roomForm.seasonal_offer_price}
+                        onChange={e => setRoomForm({...roomForm, seasonal_offer_price: parseFloat(e.target.value) || 0})}
+                        className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-black/20 border border-white/5 space-y-3">
-                  <h4 className="font-extrabold text-indigo-400">Inventario / Amenidades Iniciales de la Unidad</h4>
-                  <p className="text-[11px] text-slate-400">Define los suministros que forman parte de esta unidad y que se relacionan con el almacén.</p>
+                {/* 3. Horarios de Operación */}
+                <div className="space-y-4 pt-4 border-t border-white/10">
+                  <h3 className="font-extrabold text-amber-400 uppercase tracking-widest text-[11px]">3. Horarios Estándar</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-bold mb-1">Hora de Check-In</label>
+                      <input 
+                        type="time" 
+                        value={roomForm.check_in_time}
+                        onChange={e => setRoomForm({...roomForm, check_in_time: e.target.value})}
+                        className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold mb-1">Hora de Check-Out</label>
+                      <input 
+                        type="time" 
+                        value={roomForm.check_out_time}
+                        onChange={e => setRoomForm({...roomForm, check_out_time: e.target.value})}
+                        className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Inventario de Amenidades */}
+                <div className="space-y-3 pt-4 border-t border-white/10">
+                  <h3 className="font-extrabold text-purple-400 uppercase tracking-widest text-[11px]">4. Inventario y Suministros Iniciales</h3>
                   
-                  {newRoomAmenities.map((am, idx) => (
+                  {roomForm.amenities.map((am, idx) => (
                     <div key={idx} className="flex gap-2 items-center">
                       <input 
                         type="text" 
                         value={am.item}
                         onChange={e => {
-                          const updated = [...newRoomAmenities]
+                          const updated = [...roomForm.amenities]
                           updated[idx].item = e.target.value
-                          setNewRoomAmenities(updated)
+                          setRoomForm({...roomForm, amenities: updated})
                         }}
-                        placeholder="Nombre del insumo (Ej. Toalla de baño)"
-                        className={`flex-1 px-3 py-2 rounded-xl border ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                        placeholder="Insumo (Ej. Toalla de baño)"
+                        className={`flex-1 px-3 py-2 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
                       />
                       <input 
                         type="number" 
                         min="1"
                         value={am.qty}
                         onChange={e => {
-                          const updated = [...newRoomAmenities]
+                          const updated = [...roomForm.amenities]
                           updated[idx].qty = parseInt(e.target.value) || 1
-                          setNewRoomAmenities(updated)
+                          setRoomForm({...roomForm, amenities: updated})
                         }}
-                        className={`w-20 px-3 py-2 rounded-xl border ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                        className={`w-20 px-3 py-2 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
                       />
                       <button 
                         type="button"
-                        onClick={() => setNewRoomAmenities(newRoomAmenities.filter((_, i) => i !== idx))}
+                        onClick={() => setRoomForm({...roomForm, amenities: roomForm.amenities.filter((_, i) => i !== idx)})}
                         className="text-rose-400 px-2 py-1 font-bold"
                       >
                         ✕
@@ -760,19 +941,19 @@ export default function ReceptionDashboard() {
 
                   <button 
                     type="button"
-                    onClick={() => setNewRoomAmenities([...newRoomAmenities, { item: '', qty: 1 }])}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/5 border border-white/10 hover:bg-white/10"
+                    onClick={() => setRoomForm({...roomForm, amenities: [...roomForm.amenities, { item: '', qty: 1 }]})}
+                    className="px-3 py-2 rounded-xl text-xs font-bold bg-white/5 border border-white/10 hover:bg-white/10"
                   >
-                    + Añadir otro insumo/amenidad
+                    + Añadir insumo o amenidad
                   </button>
                 </div>
 
                 <button 
                   type="submit" 
                   disabled={actionLoading}
-                  className="w-full py-3 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-lg transition"
+                  className="w-full py-4 mt-4 rounded-xl font-black text-xs text-white bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 shadow-xl shadow-emerald-500/20 transition"
                 >
-                  {actionLoading ? 'Guardando...' : 'Guardar Unidad Habitacional / Salón 💾'}
+                  {actionLoading ? 'Registrando...' : 'Guardar Unidad Habitacional 💾'}
                 </button>
               </form>
             </div>
