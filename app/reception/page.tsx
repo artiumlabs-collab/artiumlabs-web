@@ -271,7 +271,6 @@ export default function ReceptionDashboard() {
     return map
   }, [bookings])
 
-  // Cálculo financiero analítico por Huésped para el Directorio VIP
   const guestFinancialSummary = useMemo(() => {
     const summary: Record<string, { totalSpent: number; lodging: number; restaurant: number; activities: number; extras: number }> = {}
     
@@ -320,9 +319,8 @@ export default function ReceptionDashboard() {
     }
   }
 
-  // Desglose detallado calculado para el tracking en vivo
   const itemizedBreakdown = useMemo(() => {
-    let lodging = trackedBooking ? Number(trackedBooking.total_amount) : 0
+    const lodging = trackedBooking ? Number(trackedBooking.total_amount) : 0
     let restaurantTotal = 0
     let inventoryExtrasTotal = 0
     let freeExtrasTotal = 0
