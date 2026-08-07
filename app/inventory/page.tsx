@@ -683,9 +683,9 @@ export default function InventoryDashboardPage() {
               🏬
             </div>
             <div>
-              <h1 className="text-2xl font-black tracking-tight">Centro de Abasto e Inventarios Pro</h1>
+              <h1 className="text-2xl font-black tracking-tight">Inventarios y proveedores</h1>
               <p className={`text-xs sm:text-sm mt-0.5 font-medium ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                Sistema ERP Inteligente • Costos Ponderados & Logística Departamental
+                Tu centro de Inventarios, Proveedores & Logística
               </p>
             </div>
           </div>
