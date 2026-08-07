@@ -102,19 +102,13 @@ interface GuestActivity {
 }
 
 interface Coupon {
+  id?: string
   code: string
   type: 'percentage' | 'fixed'
   value: number
-  scope: 'alojamiento' | 'restaurante' | 'actividades'
-  description: string
+  scope: 'alojamiento' | 'restaurante' | 'actividades' | 'general'
+  description?: string
 }
-
-const SYSTEM_COUPONS: Coupon[] = [
-  { code: 'QUETZAL15', type: 'percentage', value: 15, scope: 'alojamiento', description: '15% Desc. en Hospedaje' },
-  { code: 'DESCUENTO100', type: 'fixed', value: 100, scope: 'alojamiento', description: 'Q100.00 de Descuento en Hospedaje' },
-  { code: 'COCAFREE', type: 'fixed', value: 15, scope: 'restaurante', description: 'Q15.00 de Descuento en Alimentos' },
-  { code: 'TOURVIP', type: 'percentage', value: 20, scope: 'actividades', description: '20% Desc. en Actividades y Guías' },
-]
 
 export default function ReceptionDashboard() {
   const [user, setUser] = useState<UserData | null>(null)
@@ -163,7 +157,7 @@ export default function ReceptionDashboard() {
   const [extraInventoryQty, setExtraInventoryQty] = useState<number>(1)
   const [extraInventoryCategoryFilter, setExtraInventoryCategoryFilter] = useState('all')
 
-  // Cupones en operaciones
+  // Cupones dinámicos (Conectados a Supabase)
   const [couponCode, setCouponCode] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null)
 
@@ -407,19 +401,41 @@ export default function ReceptionDashboard() {
     }
   }
 
-  const handleValidateCoupon = () => {
-    if (!couponCode.trim()) {
+  // ==========================================
+  // VALIDACIÓN DE CUPONES DINÁMICA (SUPABASE)
+  // ==========================================
+  const handleValidateCoupon = async (targetScope: 'alojamiento' | 'restaurante' | 'actividades') => {
+    if (!couponCode.trim() || !user) {
       showToast('Escriba un código de cupón para validar.', 'error')
       return
     }
 
-    const found = SYSTEM_COUPONS.find(c => c.code.toUpperCase() === couponCode.trim().toUpperCase())
-    if (found) {
-      setAppliedCoupon(found)
-      showToast(`Cupón válido: ${found.description}`)
-    } else {
-      setAppliedCoupon(null)
-      showToast('El cupón ingresado no es válido o expiró.', 'error')
+    try {
+      const { data: coupon, error } = await supabase
+        .from('coupons')
+        .select('*')
+        .eq('tenant_id', user.tenant_id)
+        .eq('code', couponCode.trim().toUpperCase())
+        .eq('is_active', true)
+        .single()
+
+      if (error || !coupon) {
+        setAppliedCoupon(null)
+        showToast('El cupón ingresado no es válido o ya expiró.', 'error')
+        return
+      }
+
+      if (coupon.scope !== 'general' && coupon.scope !== targetScope) {
+        setAppliedCoupon(null)
+        showToast(`Este cupón es exclusivo para: ${coupon.scope.toUpperCase()}`, 'error')
+        return
+      }
+
+      setAppliedCoupon(coupon as Coupon)
+      showToast(`¡Cupón aplicado: ${coupon.description || coupon.code}!`)
+    } catch (err: unknown) {
+      const errObj = err as Error
+      showToast(errObj.message || 'Error al validar el cupón.', 'error')
     }
   }
 
@@ -866,7 +882,7 @@ export default function ReceptionDashboard() {
     )
   }, [rooms, searchQuery])
 
-  const extraInventoryCatalogFiltered = useMemo(() => {
+  const extraInventoryCategoryFilterList = useMemo(() => {
     if (extraInventoryCategoryFilter === 'all') return inventoryCatalog
     return inventoryCatalog.filter(i => i.category.toLowerCase() === extraInventoryCategoryFilter.toLowerCase())
   }, [inventoryCatalog, extraInventoryCategoryFilter])
@@ -1039,14 +1055,14 @@ export default function ReceptionDashboard() {
                     type="text" 
                     value={couponCode} 
                     onChange={e => setCouponCode(e.target.value)}
-                    placeholder="Escriba código (Ej: QUETZAL15)" 
+                    placeholder="Código (Ej: QUETZAL15)" 
                     className={`flex-1 px-3 py-2 rounded-lg border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-800'}`}
                   />
-                  <button type="button" onClick={handleValidateCoupon} className="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-white font-bold transition">Validar</button>
+                  <button type="button" onClick={() => handleValidateCoupon('alojamiento')} className="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-white font-bold transition">Validar</button>
                 </div>
                 {appliedCoupon && (
                   <p className="text-[10px] text-emerald-400 font-bold">
-                    Cupón {appliedCoupon.code} aplicado: {appliedCoupon.description}
+                    Cupón {appliedCoupon.code} aplicado: {appliedCoupon.description || appliedCoupon.code}
                   </p>
                 )}
               </div>
@@ -1277,7 +1293,7 @@ export default function ReceptionDashboard() {
                             required
                             value={extraAmenityName}
                             onChange={e => setExtraAmenityName(e.target.value)}
-                            placeholder="Descripción (Ej: Desayuno Buffet)"
+                            placeholder="Descripción (Ej: Desayuno)"
                             className={`w-full px-3 py-2 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200'}`}
                           />
                           <input 
@@ -1315,11 +1331,11 @@ export default function ReceptionDashboard() {
                             className={`w-full px-3 py-2 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-800'}`}
                           >
                             <option value="">-- Seleccionar insumo --</option>
-                            {extraInventoryCatalogFiltered.map(i => {
+                            {extraInventoryCategoryFilterList.map(i => {
                               const stock = itemStockMap[i.id] || 0
                               return (
                                 <option key={i.id} value={i.id}>
-                                  {i.name} (Q {i.average_cost.toFixed(2)}) [Stock: {stock}]
+                                  {i.name} (Q {Number(i.average_cost).toFixed(2)}) [Stock: {stock}]
                                 </option>
                               )
                             })}
@@ -1339,6 +1355,23 @@ export default function ReceptionDashboard() {
                           </div>
                         </div>
                       )}
+
+                      {/* CUPONES EN CARGOS EXTRAS */}
+                      <div className="pt-2 border-t border-white/5 space-y-1">
+                        <div className="flex gap-1">
+                          <input 
+                            type="text" 
+                            value={couponCode} 
+                            onChange={e => setCouponCode(e.target.value)}
+                            placeholder="Cupón (Opcional)" 
+                            className={`flex-1 px-2 py-1.5 rounded-lg border text-[11px] ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-800'}`}
+                          />
+                          <button type="button" onClick={() => handleValidateCoupon('restaurante')} className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-white font-bold text-[10px] transition">Aplicar</button>
+                        </div>
+                        {appliedCoupon && (
+                          <p className="text-[9px] text-emerald-400 font-bold">Cupón {appliedCoupon.code} aplicado al consumo.</p>
+                        )}
+                      </div>
 
                       <button type="submit" disabled={actionLoading} className="w-full py-2.5 rounded-xl font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
                         Registrar Cargo Extra
