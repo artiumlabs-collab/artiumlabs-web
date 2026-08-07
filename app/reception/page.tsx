@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { useRouter } from 'next/navigation'
 
@@ -94,17 +94,29 @@ export default function ReceptionDashboard() {
   const [bookings, setBookings] = useState<Booking[]>([])
   const [guests, setGuests] = useState<Guest[]>([])
 
+  // Filtros de búsqueda en pestañas
+  const [searchQuery, setSearchQuery] = useState('')
+  const [bookingFilterStatus, setBookingFilterStatus] = useState<string>('all')
+
+  // Tracking del huésped seleccionado
   const [trackedBooking, setTrackedBooking] = useState<Booking | null>(null)
   const [guestOrders, setGuestOrders] = useState<GuestOrder[]>([])
   const [guestActivities, setGuestActivities] = useState<GuestActivity[]>([])
   const [loadingTracking, setLoadingTracking] = useState(false)
 
+  // Asignación Express Inteligente
   const [quickModalRoom, setQuickModalRoom] = useState<Room | null>(null)
+  const [assignMode, setAssignMode] = useState<'existing' | 'new'>('existing')
+  const [selectedExistingGuestId, setSelectedExistingGuestId] = useState('')
   const [qGuestName, setQGuestName] = useState('')
   const [qGuestPhone, setQGuestPhone] = useState('')
-  const [qCheckOut, setQCheckOut] = useState('')
+  const [nightsCount, setNightsCount] = useState<number>(1)
 
-  // Estados expandidos para el formulario avanzado de Unidades (Admin)
+  // Añadir Amenidad Extra al Huésped (En Vivo)
+  const [extraAmenityName, setExtraAmenityName] = useState('')
+  const [extraAmenityPrice, setExtraAmenityPrice] = useState<number>(50)
+
+  // Formulario Administrador de Unidades
   const [successModalOpen, setSuccessModalOpen] = useState(false)
   const [roomForm, setRoomForm] = useState({
     room_number: '',
@@ -208,6 +220,7 @@ export default function ReceptionDashboard() {
   }
 
   const getRoomPrice = (room: Room): number => {
+    if (room.seasonal_offer_price && room.seasonal_offer_price > 0) return room.seasonal_offer_price
     if (room.base_price) return room.base_price
     if (!room.room_rates) return 0
     if (Array.isArray(room.room_rates)) return room.room_rates[0]?.price_per_night || 0
@@ -227,38 +240,51 @@ export default function ReceptionDashboard() {
     return `Faltan aprox. ${hours} horas`
   }
 
+  // Asignación Express con cálculo automático por noches
   const handleQuickAssign = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user || !quickModalRoom) return
     setActionLoading(true)
 
     try {
-      const { data: newGuest, error: gErr } = await supabase
-        .from('guests')
-        .insert({
-          tenant_id: user.tenant_id,
-          full_name: qGuestName.trim(),
-          phone: qGuestPhone.trim() || 'Sin teléfono'
-        })
-        .select()
-        .single()
+      let targetGuestId = selectedExistingGuestId
 
-      if (gErr || !newGuest) throw gErr || new Error('No se pudo crear huésped.')
+      if (assignMode === 'new' || !targetGuestId) {
+        if (!qGuestName.trim()) throw new Error('Ingrese el nombre del huésped.')
+        const { data: newGuest, error: gErr } = await supabase
+          .from('guests')
+          .insert({
+            tenant_id: user.tenant_id,
+            full_name: qGuestName.trim(),
+            phone: qGuestPhone.trim() || 'Sin teléfono'
+          })
+          .select()
+          .single()
+
+        if (gErr || !newGuest) throw gErr || new Error('No se pudo crear huésped.')
+        targetGuestId = newGuest.id
+      }
 
       const pin = Math.floor(1000 + Math.random() * 9000).toString()
-      const today = new Date().toISOString().split('T')[0]
-      const outDate = qCheckOut || new Date(Date.now() + 86400000).toISOString().split('T')[0]
+      const today = new Date()
+      const checkInStr = today.toISOString().split('T')[0]
+      
+      const outDate = new Date(today.getTime() + nightsCount * 86400000)
+      const checkOutStr = outDate.toISOString().split('T')[0]
+
+      const nightlyRate = getRoomPrice(quickModalRoom)
+      const totalAmount = nightlyRate * nightsCount
 
       const { error: bErr } = await supabase
         .from('bookings')
         .insert({
           tenant_id: user.tenant_id,
-          guest_id: newGuest.id,
+          guest_id: targetGuestId,
           room_id: quickModalRoom.id,
-          check_in: today,
-          check_out: outDate,
+          check_in: checkInStr,
+          check_out: checkOutStr,
           status: 'checked_in',
-          total_amount: getRoomPrice(quickModalRoom),
+          total_amount: totalAmount,
           room_pin: pin,
           is_pin_configured: true
         })
@@ -272,11 +298,12 @@ export default function ReceptionDashboard() {
 
       if (rErr) throw rErr
 
-      showToast(`¡Check-in express exitoso! PIN: ${pin}`)
+      showToast(`¡Check-in express exitoso! PIN: ${pin} | Total: Q ${totalAmount.toFixed(2)}`)
       setQuickModalRoom(null)
       setQGuestName('')
       setQGuestPhone('')
-      setQCheckOut('')
+      setSelectedExistingGuestId('')
+      setNightsCount(1)
       await fetchFrontDeskData(user.tenant_id)
 
     } catch (err: unknown) {
@@ -287,7 +314,53 @@ export default function ReceptionDashboard() {
     }
   }
 
-  // Guardar Unidad Avanzada y disparar Modal de Éxito
+  // Añadir Cargo Extra / Amenidad a la Habitación Ocupada en Vivo
+  const handleAddExtraCharge = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!trackedBooking || !user) return
+    if (!extraAmenityName.trim()) {
+      showToast('Escriba el nombre del extra o amenidad.', 'error')
+      return
+    }
+
+    setActionLoading(true)
+    try {
+      const newTotal = Number(trackedBooking.total_amount) + Number(extraAmenityPrice)
+
+      // Actualizar total en bookings
+      const { error: updateErr } = await supabase
+        .from('bookings')
+        .update({ total_amount: newTotal })
+        .eq('id', trackedBooking.id)
+
+      if (updateErr) throw updateErr
+
+      // Registrar como orden/transacción o nota en inventario si se requiere
+      await supabase.from('orders').insert({
+        tenant_id: user.tenant_id,
+        booking_id: trackedBooking.id,
+        order_type: 'room_amenity_extra',
+        status: 'delivered',
+        total_amount: extraAmenityPrice
+      })
+
+      showToast(`¡Cargo extra de Q ${extraAmenityPrice} añadido a la cuenta!`)
+      setExtraAmenityName('')
+      setExtraAmenityPrice(50)
+      
+      // Refrescar tracking
+      const updatedBooking = { ...trackedBooking, total_amount: newTotal }
+      setTrackedBooking(updatedBooking)
+      await loadGuestTracking(updatedBooking)
+      await fetchFrontDeskData(user.tenant_id)
+    } catch (err: unknown) {
+      const errorObj = err as Error
+      showToast(errorObj.message || 'Error al registrar cargo extra', 'error')
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
   const handleSaveRoomForm = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user) return
@@ -316,8 +389,7 @@ export default function ReceptionDashboard() {
       if (error) throw error
 
       await fetchFrontDeskData(user.tenant_id)
-      setSuccessModalOpen(true) // Abrir modal de éxito interactivo
-
+      setSuccessModalOpen(true)
     } catch (err: unknown) {
       const errorObj = err as Error
       showToast(errorObj.message || 'Error al registrar unidad', 'error')
@@ -347,6 +419,22 @@ export default function ReceptionDashboard() {
     })
   }
 
+  // Filtrado de reservas y huéspedes
+  const filteredBookings = useMemo(() => {
+    return bookings.filter(b => {
+      const matchStatus = bookingFilterStatus === 'all' || b.status === bookingFilterStatus
+      const guestName = b.guests?.full_name?.toLowerCase() || ''
+      const roomNum = b.rooms?.room_number?.toLowerCase() || ''
+      const matchQuery = guestName.includes(searchQuery.toLowerCase()) || roomNum.includes(searchQuery.toLowerCase())
+      return matchStatus && matchQuery
+    })
+  }, [bookings, bookingFilterStatus, searchQuery])
+
+  const filteredGuests = useMemo(() => {
+    if (!searchQuery.trim()) return guests
+    return guests.filter(g => g.full_name.toLowerCase().includes(searchQuery.toLowerCase()) || g.phone.includes(searchQuery))
+  }, [guests, searchQuery])
+
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin'
 
   if (loading) {
@@ -366,38 +454,29 @@ export default function ReceptionDashboard() {
       <div className={`absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full blur-[140px] pointer-events-none transition-all duration-700 ${darkMode ? 'bg-indigo-900/10' : 'bg-indigo-300/20'}`} />
       <div className={`absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full blur-[160px] pointer-events-none transition-all duration-700 ${darkMode ? 'bg-emerald-900/10' : 'bg-emerald-300/15'}`} />
 
-      {/* MODAL DE ÉXITO: ¿REGISTRAR OTRA UNIDAD? */}
+      {/* MODAL DE ÉXITO: REGISTRAR OTRA UNIDAD */}
       {successModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeIn">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeIn" onClick={(e) => { if (e.target === e.currentTarget) { setSuccessModalOpen(false); resetRoomForm(); setActiveTab('rooms'); }}} >
           <div className={`max-w-md w-full p-8 rounded-3xl border shadow-2xl text-center space-y-6 ${darkMode ? 'bg-slate-900 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'}`}>
             <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-3xl">
               ✨
             </div>
             <div>
               <h3 className="text-xl font-black">¡Unidad Registrada con Éxito!</h3>
-              <p className="text-xs text-slate-400 mt-1">La unidad habitacional ya se encuentra disponible en el sistema.</p>
+              <p className="text-xs text-slate-400 mt-1">La unidad ya está disponible en el mapa del hotel.</p>
             </div>
-
             <div className="p-4 rounded-2xl bg-black/20 border border-white/5 text-xs font-semibold">
               ¿Quieres registrar otra unidad?
             </div>
-
             <div className="grid grid-cols-2 gap-3">
               <button
-                onClick={() => {
-                  setSuccessModalOpen(false)
-                  resetRoomForm()
-                }}
+                onClick={() => { setSuccessModalOpen(false); resetRoomForm(); }}
                 className="py-3 rounded-xl font-bold text-xs text-white bg-emerald-600 hover:bg-emerald-500 shadow-lg transition"
               >
                 Sí, registrar otra ➕
               </button>
               <button
-                onClick={() => {
-                  setSuccessModalOpen(false)
-                  resetRoomForm()
-                  setActiveTab('rooms') // Redirige al dashboard/mapa de unidades
-                }}
+                onClick={() => { setSuccessModalOpen(false); resetRoomForm(); setActiveTab('rooms'); }}
                 className={`py-3 rounded-xl font-bold text-xs border transition ${darkMode ? 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10' : 'bg-slate-100 border-slate-200 text-slate-700'}`}
               >
                 No, ir a Unidades 🏨
@@ -448,7 +527,7 @@ export default function ReceptionDashboard() {
           </div>
         </header>
 
-        {/* TABS (Con la pestaña principal renombrada a "Unidades") */}
+        {/* TABS */}
         <div className={`flex flex-wrap gap-2 p-1.5 rounded-2xl border ${darkMode ? 'bg-white/[0.02] border-white/10' : 'bg-slate-200/60 border-slate-200'}`}>
           <button 
             onClick={() => setActiveTab('rooms')}
@@ -561,9 +640,10 @@ export default function ReceptionDashboard() {
               </div>
             </div>
 
+            {/* TRACKING PANEL & ADD EXTRA AMENITY */}
             <div>
               <div className={`p-6 rounded-3xl border shadow-xl sticky top-6 ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white border-slate-200'}`}>
-                <h3 className="text-lg font-bold mb-3">📡 Tracking de Consumos & Estadía</h3>
+                <h3 className="text-lg font-bold mb-3">📡 Tracking & Cargos en Vivo</h3>
                 
                 {trackedBooking ? (
                   <div className="space-y-4 text-xs">
@@ -571,37 +651,53 @@ export default function ReceptionDashboard() {
                       <p className="font-bold text-sm text-indigo-400">{trackedBooking.guests?.full_name}</p>
                       <p className="text-slate-400 mt-0.5">Habitación: #{trackedBooking.rooms?.room_number}</p>
                       <p className="text-slate-400">PIN Cerradura: <span className="font-mono text-white font-bold">{trackedBooking.room_pin || 'N/A'}</span></p>
+                      <p className="text-emerald-400 font-extrabold mt-1">Cuenta Acumulada: Q {trackedBooking.total_amount.toFixed(2)}</p>
                     </div>
 
-                    {loadingTracking ? (
-                      <p className="text-center py-4 text-slate-400">Sincronizando consumos...</p>
-                    ) : (
-                      <div className="space-y-3">
-                        <div className={`p-3 rounded-2xl border ${darkMode ? 'bg-black/20 border-white/5' : 'bg-slate-50 border-slate-200'}`}>
-                          <h4 className="font-bold mb-2 text-amber-400">🍔 Comandas / Room Service ({guestOrders.length})</h4>
-                          {guestOrders.length === 0 ? (
-                            <p className="text-slate-500 text-[11px]">Sin pedidos registrados.</p>
-                          ) : (
-                            <ul className="space-y-1.5">
-                              {guestOrders.map(ord => (
-                                <li key={ord.id} className="flex justify-between items-center text-[11px]">
-                                  <span className="capitalize">{ord.order_type} ({ord.status})</span>
-                                  <span className="font-bold text-emerald-400">Q {ord.total_amount}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
+                    {/* Formulario para añadir amenidad / extra en vivo */}
+                    <form onSubmit={handleAddExtraCharge} className={`p-3 rounded-2xl border space-y-2.5 ${darkMode ? 'bg-black/20 border-white/5' : 'bg-slate-50 border-slate-200'}`}>
+                      <h4 className="font-bold text-amber-400">➕ Añadir Cargo Extra / Amenidad</h4>
+                      <input 
+                        type="text" 
+                        required
+                        value={extraAmenityName}
+                        onChange={e => setExtraAmenityName(e.target.value)}
+                        placeholder="Ej. Botella de vino / Toallas extra"
+                        className={`w-full px-3 py-2 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200'}`}
+                      />
+                      <div className="flex gap-2">
+                        <input 
+                          type="number" 
+                          step="0.01"
+                          min="0"
+                          required
+                          value={extraAmenityPrice}
+                          onChange={e => setExtraAmenityPrice(parseFloat(e.target.value) || 0)}
+                          placeholder="Precio (Q)"
+                          className={`w-24 px-3 py-2 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200'}`}
+                        />
+                        <button 
+                          type="submit" 
+                          disabled={actionLoading}
+                          className="flex-1 py-2 rounded-xl font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition"
+                        >
+                          Cargar a Cuenta
+                        </button>
+                      </div>
+                    </form>
 
-                        <div className={`p-3 rounded-2xl border ${darkMode ? 'bg-black/20 border-white/5' : 'bg-slate-50 border-slate-200'}`}>
-                          <h4 className="font-bold mb-2 text-purple-400">🧗 Actividades / Tours ({guestActivities.length})</h4>
-                          {guestActivities.length === 0 ? (
-                            <p className="text-slate-500 text-[11px]">Sin tours programados.</p>
-                          ) : (
-                            <ul className="space-y-1.5">
-                              {guestActivities.map(act => (
-                                <li key={act.id} className="text-[11px]">
-                                  • <strong>{act.activities?.title}</strong> ({act.status})
+                    {loadingTracking ? (
+                      <p className="text-center py-2 text-slate-400">Sincronizando consumos...</p>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className={`p-2.5 rounded-xl border ${darkMode ? 'bg-black/20 border-white/5' : 'bg-slate-50 border-slate-200'}`}>
+                          <h5 className="font-bold mb-1 text-amber-300">🍔 Comandas ({guestOrders.length})</h5>
+                          {guestOrders.length === 0 ? <p className="text-slate-500 text-[10px]">Sin pedidos.</p> : (
+                            <ul className="space-y-1">
+                              {guestOrders.map(ord => (
+                                <li key={ord.id} className="flex justify-between text-[10px]">
+                                  <span>{ord.order_type} ({ord.status})</span>
+                                  <span className="font-bold text-emerald-400">Q {ord.total_amount}</span>
                                 </li>
                               ))}
                             </ul>
@@ -619,7 +715,7 @@ export default function ReceptionDashboard() {
                   </div>
                 ) : (
                   <p className="text-slate-400 text-xs py-8 text-center border border-dashed border-white/10 rounded-2xl">
-                    Haz clic en cualquier <strong>habitación ocupada</strong> para rastrear en tiempo real sus pedidos de restaurante, room service y tours.
+                    Haz clic en cualquier <strong>habitación ocupada</strong> para rastrear consumos en vivo y agregar cargos extra.
                   </p>
                 )}
               </div>
@@ -628,55 +724,97 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* MODAL QUICK ASSIGN */}
+        {/* MODAL DE ASIGNACIÓN EXPRESS CON NOCHES */}
         {quickModalRoom && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeIn">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeIn" onClick={(e) => { if (e.target === e.currentTarget) setQuickModalRoom(null); }} >
             <div className={`max-w-md w-full p-6 rounded-3xl border shadow-2xl ${darkMode ? 'bg-slate-900 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'}`}>
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-bold">⚡ Asignación Express (Hab. {quickModalRoom.room_number})</h3>
+                <h3 className="text-lg font-bold">⚡ Asignación Express (Unidad #{quickModalRoom.room_number})</h3>
                 <button onClick={() => setQuickModalRoom(null)} className="text-slate-400 hover:text-white font-bold">✕</button>
               </div>
 
               <form onSubmit={handleQuickAssign} className="space-y-4 text-xs">
+                
+                {/* Selector de tipo de cliente */}
+                <div className="flex gap-2 p-1 rounded-xl bg-black/20 border border-white/5">
+                  <button 
+                    type="button" 
+                    onClick={() => setAssignMode('existing')} 
+                    className={`flex-1 py-2 rounded-lg font-bold transition ${assignMode === 'existing' ? 'bg-indigo-600 text-white' : 'text-slate-400'}`}
+                  >
+                    Huésped Existente
+                  </button>
+                  <button 
+                    type="button" 
+                    onClick={() => setAssignMode('new')} 
+                    className={`flex-1 py-2 rounded-lg font-bold transition ${assignMode === 'new' ? 'bg-indigo-600 text-white' : 'text-slate-400'}`}
+                  >
+                    Nuevo Huésped
+                  </button>
+                </div>
+
+                {assignMode === 'existing' ? (
+                  <div>
+                    <label className="block font-bold mb-1">Seleccionar Huésped Registrado *</label>
+                    <select 
+                      required 
+                      value={selectedExistingGuestId} 
+                      onChange={e => setSelectedExistingGuestId(e.target.value)}
+                      className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                    >
+                      <option value="">-- Seleccione del directorio --</option>
+                      {guests.map(g => (
+                        <option key={g.id} value={g.id}>{g.full_name} ({g.phone})</option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      <label className="block font-bold mb-1">Nombre Completo del Huésped *</label>
+                      <input 
+                        type="text" 
+                        required 
+                        value={qGuestName} 
+                        onChange={e => setQGuestName(e.target.value)}
+                        placeholder="Ej. Ana Lucía Gómez"
+                        className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold mb-1">Teléfono de Contacto</label>
+                      <input 
+                        type="text" 
+                        value={qGuestPhone} 
+                        onChange={e => setQGuestPhone(e.target.value)}
+                        placeholder="+502 ..."
+                        className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
+                      />
+                    </div>
+                  </>
+                )}
+
                 <div>
-                  <label className="block font-bold mb-1">Nombre Completo del Huésped *</label>
+                  <label className="block font-bold mb-1">Número de Noches de Estadía *</label>
                   <input 
-                    type="text" 
+                    type="number" 
+                    min="1" 
                     required 
-                    value={qGuestName} 
-                    onChange={e => setQGuestName(e.target.value)}
-                    placeholder="Ej. Ana Lucía Gómez"
+                    value={nightsCount} 
+                    onChange={e => setNightsCount(parseInt(e.target.value) || 1)}
                     className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
                   />
                 </div>
-                <div>
-                  <label className="block font-bold mb-1">Teléfono de Contacto</label>
-                  <input 
-                    type="text" 
-                    value={qGuestPhone} 
-                    onChange={e => setQGuestPhone(e.target.value)}
-                    placeholder="+502 ..."
-                    className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold mb-1">Fecha Prevista de Check-Out</label>
-                  <input 
-                    type="date" 
-                    required 
-                    value={qCheckOut} 
-                    onChange={e => setQCheckOut(e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
-                  />
-                </div>
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                  Tarifa aplicada: <strong>Q {getRoomPrice(quickModalRoom).toFixed(2)}</strong>
+
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 space-y-0.5">
+                  <p>Tarifa por noche: Q {getRoomPrice(quickModalRoom).toFixed(2)}</p>
+                  <p className="font-extrabold text-sm">Total Estimado: Q {(getRoomPrice(quickModalRoom) * nightsCount).toFixed(2)}</p>
                 </div>
 
                 <button 
                   type="submit" 
                   disabled={actionLoading}
-                  className="w-full py-3 rounded-xl font-black text-xs text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg transition"
+                  className="w-full py-3.5 rounded-xl font-black text-xs text-white bg-gradient-to-r from-indigo-600 to-emerald-500 hover:from-indigo-500 hover:to-emerald-400 shadow-lg shadow-indigo-500/25 transition"
                 >
                   {actionLoading ? 'Procesando...' : 'Confirmar Check-In Inmediato 🛎️'}
                 </button>
@@ -685,10 +823,33 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* TAB 2: BOOKINGS */}
+        {/* TAB 2: BOOKINGS SUPERCARGADA */}
         {activeTab === 'bookings' && (
           <div className="space-y-4">
-            <h2 className="text-xl font-extrabold tracking-wide">Gestión General de Reservas</h2>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <h2 className="text-xl font-extrabold tracking-wide">Gestión General de Reservas</h2>
+              <div className="flex gap-2 w-full sm:w-auto">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  placeholder="Buscar reserva por huésped o unidad..."
+                  className={`px-4 py-2.5 rounded-xl text-xs border w-full sm:w-64 ${darkMode ? 'bg-white/[0.03] border-white/10 text-white' : 'bg-white border-slate-200'}`}
+                />
+                <select
+                  value={bookingFilterStatus}
+                  onChange={e => setBookingFilterStatus(e.target.value)}
+                  className={`px-3 py-2.5 rounded-xl text-xs border ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200'}`}
+                >
+                  <option value="all">Todos los estados</option>
+                  <option value="confirmed">Confirmadas</option>
+                  <option value="checked_in">Check-In</option>
+                  <option value="checked_out">Check-Out</option>
+                  <option value="cancelled">Canceladas</option>
+                </select>
+              </div>
+            </div>
+
             <div className={`rounded-3xl overflow-hidden border shadow-xl ${darkMode ? 'bg-white/[0.02] border-white/10' : 'bg-white border-slate-200'}`}>
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
@@ -696,17 +857,21 @@ export default function ReceptionDashboard() {
                     <th className="p-4">Huésped</th>
                     <th className="p-4">Unidad</th>
                     <th className="p-4">Fechas</th>
+                    <th className="p-4">PIN</th>
                     <th className="p-4">Total</th>
                     <th className="p-4">Estado</th>
                     <th className="p-4 text-center">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5 font-medium">
-                  {bookings.map(b => (
+                  {filteredBookings.length === 0 ? (
+                    <tr><td colSpan={7} className="p-8 text-center text-slate-500">No se encontraron reservas con esos criterios.</td></tr>
+                  ) : filteredBookings.map(b => (
                     <tr key={b.id} className={darkMode ? 'hover:bg-white/[0.01]' : 'hover:bg-slate-50'}>
                       <td className="p-4 font-bold">{b.guests?.full_name}</td>
                       <td className="p-4 text-indigo-400 font-bold">Unidad #{b.rooms?.room_number}</td>
                       <td className="p-4">{new Date(b.check_in).toLocaleDateString()} ➔ {new Date(b.check_out).toLocaleDateString()}</td>
+                      <td className="p-4 font-mono font-bold text-amber-400">{b.room_pin || '---'}</td>
                       <td className="p-4 text-emerald-400 font-bold">Q {b.total_amount.toFixed(2)}</td>
                       <td className="p-4"><span className="px-2.5 py-1 rounded-full uppercase font-extrabold bg-indigo-500/10 text-indigo-400">{b.status}</span></td>
                       <td className="p-4 text-center">
@@ -735,23 +900,33 @@ export default function ReceptionDashboard() {
           </div>
         )}
 
-        {/* TAB 3: GUESTS */}
+        {/* TAB 3: GUESTS DIRECTORY */}
         {activeTab === 'guests' && (
           <div className="space-y-4">
-            <h2 className="text-xl font-extrabold tracking-wide">Directorio de Huéspedes Registrados</h2>
+            <div className="flex justify-between items-center">
+              <h2 className="text-xl font-extrabold tracking-wide">Directorio de Huéspedes</h2>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Buscar por nombre o teléfono..."
+                className={`px-4 py-2.5 rounded-xl text-xs border w-64 ${darkMode ? 'bg-white/[0.03] border-white/10 text-white' : 'bg-white border-slate-200'}`}
+              />
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {guests.map(g => (
-                <div key={g.id} className={`p-4 rounded-2xl border ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white border-slate-200'}`}>
-                  <h4 className="font-bold">{g.full_name}</h4>
-                  <p className="text-xs text-slate-400 mt-1">📞 {g.phone}</p>
-                  <p className="text-xs text-slate-400">✉️ {g.email || 'Sin correo'}</p>
+              {filteredGuests.map(g => (
+                <div key={g.id} className={`p-5 rounded-3xl border ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white border-slate-200 shadow-sm'}`}>
+                  <h4 className="font-bold text-base">{g.full_name}</h4>
+                  <p className="text-xs text-slate-400 mt-2">📞 {g.phone}</p>
+                  <p className="text-xs text-slate-400">✉️ {g.email || 'Sin correo registrado'}</p>
+                  {g.document_id && <p className="text-[10px] text-indigo-400 mt-2 font-mono">DOC: {g.document_id}</p>}
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {/* TAB 4: FORMULARIO AVANZADO DE REGISTRO DE UNIDADES (ADMIN) */}
+        {/* TAB 4: ADMIN ROOMS FORM */}
         {activeTab === 'admin-rooms' && isAdmin && (
           <div className="max-w-3xl mx-auto space-y-6">
             <div className={`p-8 rounded-3xl border shadow-xl ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-white border-slate-200'}`}>
@@ -759,8 +934,6 @@ export default function ReceptionDashboard() {
               <p className="text-xs text-slate-400 mb-6">Configuración completa con tarifas por noche, ofertas de temporada, horarios y amenidades.</p>
 
               <form onSubmit={handleSaveRoomForm} className="space-y-6 text-xs">
-                
-                {/* 1. Información General */}
                 <div className="space-y-4">
                   <h3 className="font-extrabold text-indigo-400 uppercase tracking-widest text-[11px]">1. Información General</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -798,11 +971,11 @@ export default function ReceptionDashboard() {
                   </div>
 
                   <div>
-                    <label className="block font-bold mb-1">Descripción Comercial / Comodidades</label>
+                    <label className="block font-bold mb-1">Descripción Comercial</label>
                     <textarea 
                       value={roomForm.description}
                       onChange={e => setRoomForm({...roomForm, description: e.target.value})}
-                      placeholder="Vista al mar, cama king size, jacuzzi privado..."
+                      placeholder="Vista al mar, cama king size..."
                       className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
                       rows={2}
                     />
@@ -822,7 +995,6 @@ export default function ReceptionDashboard() {
                   </div>
                 </div>
 
-                {/* 2. Tarifas y Temporadas */}
                 <div className="space-y-4 pt-4 border-t border-white/10">
                   <h3 className="font-extrabold text-emerald-400 uppercase tracking-widest text-[11px]">2. Tarifas y Ofertas de Temporada</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -858,7 +1030,7 @@ export default function ReceptionDashboard() {
                         type="text" 
                         value={roomForm.seasonal_offer_name}
                         onChange={e => setRoomForm({...roomForm, seasonal_offer_name: e.target.value})}
-                        placeholder="Ej. Temporada Alta / Verano 2026"
+                        placeholder="Ej. Temporada Alta / Verano"
                         className={`w-full px-3 py-2.5 rounded-xl border text-xs ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200'}`}
                       />
                     </div>
@@ -876,7 +1048,6 @@ export default function ReceptionDashboard() {
                   </div>
                 </div>
 
-                {/* 3. Horarios de Operación */}
                 <div className="space-y-4 pt-4 border-t border-white/10">
                   <h3 className="font-extrabold text-amber-400 uppercase tracking-widest text-[11px]">3. Horarios Estándar</h3>
                   <div className="grid grid-cols-2 gap-4">
@@ -901,7 +1072,6 @@ export default function ReceptionDashboard() {
                   </div>
                 </div>
 
-                {/* 4. Inventario de Amenidades */}
                 <div className="space-y-3 pt-4 border-t border-white/10">
                   <h3 className="font-extrabold text-purple-400 uppercase tracking-widest text-[11px]">4. Inventario y Suministros Iniciales</h3>
                   
