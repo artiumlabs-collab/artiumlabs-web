@@ -106,7 +106,7 @@ export default function InventoryDashboardPage() {
 
   const [newSupplier, setNewSupplier] = useState({ company_name: '', contact_name: '', phone: '', email: '' })
   const [newItem, setNewItem] = useState({ name: '', category: '', unit: '', average_cost: 0, min_stock_alert: 0 })
-  const [newWarehouse, setNewWarehouse] = useState({ name: '', department_type: 'general', location_description: '' })
+  const [newWarehouse, setNewWarehouse] = useState<{ name: string; department_type: Warehouse['department_type']; location_description: string }>({ name: '', department_type: 'general', location_description: '' })
   
   const [poSupplierId, setPoSupplierId] = useState('')
   const [poWarehouseId, setPoWarehouseId] = useState('')
@@ -462,7 +462,7 @@ export default function InventoryDashboardPage() {
 
       await executeStockReception(user.tenant_id, order.destination_warehouse_id, order.id, linesToProcess)
 
-      showNotification(`Orden recibida físicamente. Stock actualizado.`)
+      showNotification('Orden recibida físicamente. Stock actualizado.')
       await loadInventoryData(user.tenant_id)
     } catch (err: unknown) {
       const errorObj = err as Error
@@ -888,7 +888,7 @@ export default function InventoryDashboardPage() {
                     <label className="block text-xs uppercase tracking-wider font-extrabold mb-1.5 opacity-85">Departamento Asociado</label>
                     <select 
                       value={newWarehouse.department_type} 
-                      onChange={e => setNewWarehouse({...newWarehouse, department_type: e.target.value as any})} 
+                      onChange={e => setNewWarehouse({...newWarehouse, department_type: e.target.value as Warehouse['department_type']})} 
                       className={`w-full px-4 py-3 rounded-xl border text-sm ${darkMode ? 'bg-slate-950 border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'}`}
                     >
                       <option value="general">Administrativo / General</option>
