@@ -1,7 +1,6 @@
 // src/middleware.ts
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import type { UserRole } from '@/types/database';
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -32,50 +31,8 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const pathname = request.nextUrl.pathname;
-  const isProtectedPanel =
-    pathname.startsWith('/boveda') ||
-    pathname.startsWith('/studio') ||
-    pathname.startsWith('/admin');
-
-  if (isProtectedPanel && !user) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = '/';
-    redirectUrl.searchParams.set('authRequired', pathname);
-    return NextResponse.redirect(redirectUrl);
-  }
-
-  if (user && (pathname.startsWith('/studio') || pathname.startsWith('/admin'))) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single();
-
-    const userRole = (profile?.role as UserRole | undefined) ?? 'buyer';
-
-    if (pathname.startsWith('/admin') && userRole !== 'admin') {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = '/';
-      redirectUrl.searchParams.set('unauthorized', 'admin');
-      return NextResponse.redirect(redirectUrl);
-    }
-
-    if (
-      pathname.startsWith('/studio') &&
-      userRole !== 'artist' &&
-      userRole !== 'artisan' &&
-      userRole !== 'admin'
-    ) {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = '/boveda';
-      return NextResponse.redirect(redirectUrl);
-    }
-  }
+  // Refresca el token de sesión de Supabase de forma transparente
+  await supabase.auth.getUser();
 
   return supabaseResponse;
 }
