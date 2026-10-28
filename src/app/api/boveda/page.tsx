@@ -1,18 +1,16 @@
 // src/app/boveda/page.tsx
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import AdaptiveNavbar from '@/components/navigation/AdaptiveNavbar';
 import {
   Sparkles,
   TrendingUp,
-  ShieldCheck,
   Truck,
   QrCode,
   CreditCard,
   RefreshCw,
-  Award,
   ArrowUpRight,
   CheckCircle2,
   Package,
@@ -107,7 +105,6 @@ export default function CollectorVaultAndCheckoutPage() {
   const [shipments, setShipments] = useState<ShipmentRecord[]>(INITIAL_SHIPMENTS);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Estado de Simulación / Ejecución de Pasarela Recurrente + Webhook Idempotente
   const [checkoutItemTitle, setCheckoutItemTitle] = useState<string>(
     'Transmutación Cobalto & Ámbar (JCCA-AC-2026-002)'
   );
@@ -124,12 +121,34 @@ export default function CollectorVaultAndCheckoutPage() {
     royaltyGtq: number;
   } | null>(null);
 
+  // Cargar automáticamente las obras y envíos adquiridos desde /galeria
+  useEffect(() => {
+    try {
+      const savedAssets = window.localStorage.getItem('artiumlabs_vault_assets_v1');
+      if (savedAssets) {
+        const parsedAssets = JSON.parse(savedAssets) as VaultArtworkAsset[];
+        if (parsedAssets.length > 0) {
+          setAssets([...parsedAssets, ...INITIAL_VAULT_ASSETS]);
+        }
+      }
+
+      const savedShipments = window.localStorage.getItem('artiumlabs_vault_shipments_v1');
+      if (savedShipments) {
+        const parsedShipments = JSON.parse(savedShipments) as ShipmentRecord[];
+        if (parsedShipments.length > 0) {
+          setShipments([...parsedShipments, ...INITIAL_SHIPMENTS]);
+        }
+      }
+    } catch {
+      // Mantiene activos iniciales
+    }
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     window.setTimeout(() => setToastMessage(null), 4500);
   };
 
-  // Totales patrimoniales y plusvalía acumulada
   const portfolioStats = useMemo(() => {
     const totalInvested = assets.reduce((acc, a) => acc + a.acquisitionPriceGtq, 0);
     const totalCurrentValue = assets.reduce((acc, a) => acc + a.currentAppraisalGtq, 0);
@@ -145,7 +164,6 @@ export default function CollectorVaultAndCheckoutPage() {
     };
   }, [assets]);
 
-  // Activar / Desactivar una obra en el Mercado Secundario (Reventa con Droit de Suite)
   const handleToggleSecondaryMarket = (assetId: string) => {
     setAssets((prev) =>
       prev.map((item) => {
@@ -153,8 +171,8 @@ export default function CollectorVaultAndCheckoutPage() {
         const nextState = !item.isListedForResale;
         showToast(
           nextState
-            ? `"${item.title}" publicada en la pestaña Mercado Secundario de /galeria (Regalía de autor ${item.royaltyPercent}% activa).`
-            : `"${item.title}" retirada del Mercado Secundario; permanece en tu bóveda privada.`
+            ? `"${item.title}" publicada en Mercado Secundario (Regalía de autor ${item.royaltyPercent}% activa).`
+            : `"${item.title}" retirada del Mercado Secundario.`
         );
         return { ...item, isListedForResale: nextState };
       })
@@ -171,13 +189,11 @@ export default function CollectorVaultAndCheckoutPage() {
     );
   };
 
-  // Ejecutar Checkout Recurrente + Disparar Webhook Idempotente en Vivo
   const handleExecuteRecurrentePayment = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsProcessingPayment(true);
 
     try {
-      // 1. Crear sesión en /api/checkout/recurrente
       const checkoutRes = await fetch('/api/checkout/recurrente', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -208,7 +224,6 @@ export default function CollectorVaultAndCheckoutPage() {
         return;
       }
 
-      // Si hay URL externa de producción de Recurrente, redirigir
       if (checkoutData.checkoutUrl) {
         window.location.href = checkoutData.checkoutUrl;
         return;
@@ -216,7 +231,6 @@ export default function CollectorVaultAndCheckoutPage() {
 
       const activeCheckoutId = checkoutData.checkoutId ?? `chk_artium_${Date.now()}`;
 
-      // 2. Disparar el Webhook Idempotente (/api/webhooks/recurrente) para liquidar, transferir custodia IDAR y crear guía Forza/Boxful
       const webhookRes = await fetch('/api/webhooks/recurrente', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -251,7 +265,6 @@ export default function CollectorVaultAndCheckoutPage() {
           royaltyGtq: webhookData.droitDeSuiteRoyaltyGtq,
         });
 
-        // Añadir la nueva guía a la lista de envíos activos
         setShipments((prev) => [
           {
             id: `shp-${Date.now()}`,
@@ -278,12 +291,11 @@ export default function CollectorVaultAndCheckoutPage() {
 
   return (
     <div className="min-h-screen bg-[#05060A] text-[#FAFAFC] relative overflow-hidden noise-overlay">
-      {/* Atmósfera 60-30-10 */}
       <div className="pointer-events-none fixed -top-40 left-1/4 w-[580px] h-[580px] rounded-full bg-[#0055FF]/20 blur-[150px] orb-float" />
       <div className="pointer-events-none fixed bottom-0 right-10 w-[500px] h-[500px] rounded-full bg-[#FF5500]/15 blur-[160px]" />
 
       {toastMessage && (
-        <div className="fixed top-24 right-6 z-50 max-w-md gallery-glass rounded-2xl px-5 py-3.5 flex items-center gap-3 border border-[#FFD000]/50 shadow-2xl">
+        <div className="fixed top-24 right-6 z-[70] max-w-md gallery-glass rounded-2xl px-5 py-3.5 flex items-center gap-3 border border-[#FFD000]/50 shadow-2xl">
           <CheckCircle2 className="w-4 h-4 text-[#00FF66] shrink-0" />
           <p className="text-xs font-medium text-white">{toastMessage}</p>
         </div>
@@ -292,7 +304,6 @@ export default function CollectorVaultAndCheckoutPage() {
       <AdaptiveNavbar />
 
       <main className="relative z-10 pt-28 sm:pt-32 pb-24 px-4 sm:px-8 max-w-7xl mx-auto space-y-14">
-        {/* Encabezado Solemne de Bóveda Patrimonial */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-white/10 pb-8">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#0055FF]/15 border border-[#0055FF]/40">
@@ -320,11 +331,8 @@ export default function CollectorVaultAndCheckoutPage() {
           </div>
         </div>
 
-        {/* ===================================================================
-            SECCIÓN 1: GRÁFICA DE PLUSVALÍA PATRIMONIAL Y VALOR DE COLECCIÓN
-        ==================================================================== */}
+        {/* GRÁFICA DE PLUSVALÍA PATRIMONIAL */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          {/* 5 Columnas: KPIs de Plusvalía */}
           <div className="lg:col-span-5 gallery-glass rounded-[32px] p-6 sm:p-8 flex flex-col justify-between space-y-6 border border-[#FFD000]/30">
             <div className="space-y-2">
               <span className="font-mono-tech text-[10px] uppercase tracking-widest text-[#00FF66] flex items-center gap-1.5">
@@ -335,8 +343,8 @@ export default function CollectorVaultAndCheckoutPage() {
                 Balance de tu Colección
               </h2>
               <p className="text-xs text-zinc-400 font-light">
-                Cada vez que el autor suma nuevos premios o selecciones de bienal en su expediente
-                IDAR, el avalúo certificado de tus obras en custodia se actualiza automáticamente.
+                Cada vez que el autor suma nuevos premios en su expediente IDAR, el avalúo
+                certificado de tus obras en custodia se actualiza automáticamente.
               </p>
             </div>
 
@@ -366,7 +374,6 @@ export default function CollectorVaultAndCheckoutPage() {
             </div>
           </div>
 
-          {/* 7 Columnas: Curva SVG de Plusvalía Patrimonial */}
           <div className="lg:col-span-7 gallery-glass rounded-[32px] p-6 sm:p-8 flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -391,27 +398,19 @@ export default function CollectorVaultAndCheckoutPage() {
                     <stop offset="100%" stopColor="#05060A" stopOpacity="0" />
                   </linearGradient>
                 </defs>
-
-                {/* Líneas guía horizontales */}
                 <line x1="0" y1="35" x2="600" y2="35" stroke="rgba(255,255,255,0.07)" />
                 <line x1="0" y1="85" x2="600" y2="85" stroke="rgba(255,255,255,0.07)" />
                 <line x1="0" y1="135" x2="600" y2="135" stroke="rgba(255,255,255,0.07)" />
-
-                {/* Área bajo la curva */}
                 <path
                   d="M 20 145 Q 140 130, 240 105 T 440 60 T 580 25 L 580 170 L 20 170 Z"
                   fill="url(#plusvaliaGrad)"
                 />
-
-                {/* Línea de crecimiento */}
                 <path
                   d="M 20 145 Q 140 130, 240 105 T 440 60 T 580 25"
                   fill="none"
                   stroke="#00FF66"
                   strokeWidth="3.5"
                 />
-
-                {/* Nodos de eventos de plusvalía */}
                 <circle cx="20" cy="145" r="5" fill="#FFD000" />
                 <circle cx="240" cy="105" r="5" fill="#FFD000" />
                 <circle cx="440" cy="60" r="5" fill="#FFD000" />
@@ -428,9 +427,7 @@ export default function CollectorVaultAndCheckoutPage() {
           </div>
         </div>
 
-        {/* ===================================================================
-            SECCIÓN 2: MIS OBRAS EN CUSTODIA + BOTÓN DE REVENTA EN MERCADO SECUNDARIO
-        ==================================================================== */}
+        {/* OBRAS EN CUSTODIA */}
         <section className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-4">
             <div>
@@ -438,7 +435,7 @@ export default function CollectorVaultAndCheckoutPage() {
                 ACTIVOS FÍSICO-DIGITALES CON CHIP NFC
               </span>
               <h2 className="font-serif-museum italic text-3xl text-white mt-1">
-                Obras Bajo Tu Titularidad Criptográfica
+                Obras Bajo Tu Titularidad Criptográfica ({assets.length})
               </h2>
             </div>
             <span className="font-mono-tech text-xs text-zinc-400">
@@ -475,7 +472,7 @@ export default function CollectorVaultAndCheckoutPage() {
                   <div className="p-6 space-y-4">
                     <div>
                       <span className="font-mono-tech text-[10px] text-[#0055FF] uppercase">
-                        {asset.techniqueLabel} • Adquirida en {asset.acquisitionDate}
+                        {asset.techniqueLabel} • {asset.acquisitionDate}
                       </span>
                       <h3 className="font-serif-museum italic text-2xl text-white mt-0.5">
                         “{asset.title}”
@@ -494,7 +491,7 @@ export default function CollectorVaultAndCheckoutPage() {
                       </div>
                       <div>
                         <span className="text-[10px] font-mono-tech text-[#00FF66] block">
-                          AVALÚO ACTUAL ({asset.awardsCount} PREMIOS)
+                          AVALÚO ACTUAL
                         </span>
                         <span className="font-mono-tech font-bold text-[#FFD000]">
                           Q {asset.currentAppraisalGtq.toLocaleString()}
@@ -502,7 +499,6 @@ export default function CollectorVaultAndCheckoutPage() {
                       </div>
                     </div>
 
-                    {/* Control de Precio de Reventa en Mercado Secundario */}
                     <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-zinc-300">Precio de Reventa Secundaria (GTQ):</span>
@@ -555,11 +551,8 @@ export default function CollectorVaultAndCheckoutPage() {
           </div>
         </section>
 
-        {/* ===================================================================
-            SECCIÓN 3: PASARELA RECURRENTE GUATEMALA + RASTREO FORZA / BOXFUL
-        ==================================================================== */}
+        {/* PASARELA RECURRENTE + RASTREO FORZA / BOXFUL */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pt-4">
-          {/* 6 Columnas: Pasarela Recurrente (Tarjetas + QR Cuik) */}
           <form
             onSubmit={(e) => void handleExecuteRecurrentePayment(e)}
             className="lg:col-span-6 gallery-glass rounded-[32px] p-6 sm:p-10 space-y-6 border border-[#0055FF]/40"
@@ -570,7 +563,7 @@ export default function CollectorVaultAndCheckoutPage() {
                   PASARELA OFICIAL GUATEMALA • RECURRENTE API
                 </span>
                 <h2 className="font-serif-museum italic text-3xl text-white mt-1">
-                  Liquidación & Custodia Instantánea
+                  Liquidación Directa en Bóveda
                 </h2>
               </div>
               <CreditCard className="w-7 h-7 text-[#FFD000]" />
@@ -697,7 +690,6 @@ export default function CollectorVaultAndCheckoutPage() {
             )}
           </form>
 
-          {/* 6 Columnas: Rastreador Logístico Nacional (Forza Delivery / Boxful API) */}
           <div className="lg:col-span-6 gallery-glass rounded-[32px] p-6 sm:p-10 space-y-6">
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div>
@@ -705,7 +697,7 @@ export default function CollectorVaultAndCheckoutPage() {
                   LOGÍSTICA NACIONAL • FORZA DELIVERY & BOXFUL API
                 </span>
                 <h2 className="font-serif-museum italic text-3xl text-white mt-1">
-                  Rastreo de Envíos Asegurados
+                  Rastreo de Envíos Asegurados ({shipments.length})
                 </h2>
               </div>
               <Truck className="w-7 h-7 text-[#00FF66]" />
