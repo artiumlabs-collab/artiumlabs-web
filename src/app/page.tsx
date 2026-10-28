@@ -18,114 +18,132 @@ import {
   Palette,
   ShieldCheck,
   ArrowRight,
+  ArrowUpRight,
   MessageSquare,
   Send,
   X,
   CheckCircle2,
   Compass,
   Layers,
-  Award,
   QrCode,
 } from 'lucide-react';
 
-interface ProfileCardOption {
+interface SpatialProfile {
   id: ClientProfileType;
-  title: string;
-  subtitle: string;
-  badge: string;
+  tabLabel: string;
+  eyebrow: string;
+  headline: string;
   description: string;
   primaryRoute: string;
   primaryLabel: string;
   secondaryRoute: string;
   secondaryLabel: string;
-  highlightMetric: string;
+  kpis: { label: string; value: string }[];
 }
 
-const DISCOVERY_PROFILES: ProfileCardOption[] = [
+const SPATIAL_PROFILES: SpatialProfile[] = [
   {
     id: 'empresa_b2b',
-    title: '1. Empresas, Hoteles y Municipalidades',
-    subtitle: 'Muralismo Monumental B2B, Maquetas SAF y Micrositios Enterprise',
-    badge: 'Facturación FEL 5% SAT',
+    tabLabel: '01. Empresas & B2B',
+    eyebrow: 'MURALISMO MONUMENTAL • MAQUETAS SAF • ENTERPRISE',
+    headline: 'Arquitectura visual y plataformas para marcas e instituciones.',
     description:
-      'Transformamos espacios comerciales e institucionales con muralismo auditado (El Peñascal 40.04 m², JUVEPAZ, Tzalamtún) y plataformas digitales B2B llave en mano.',
+      'Ejecutamos obra mural auditada con garantía estructural (El Peñascal 40.04 m², JUVEPAZ, Tzalamtún) y micrositios corporativos unificados bajo facturación electrónica FEL.',
     primaryRoute: '/servicios/murales',
-    primaryLabel: 'Cotizar Mural o Maqueta',
+    primaryLabel: 'Abrir Cotizador B2B',
     secondaryRoute: '/enterprise',
-    secondaryLabel: 'Ver Artium Enterprise',
-    highlightMetric: 'Planes desde Q 400 / m² con garantía y factura FEL',
+    secondaryLabel: 'Explorar Artium Enterprise',
+    kpis: [
+      { label: 'Planes Muralismo', value: 'Desde Q 400 / m²' },
+      { label: 'Régimen Fiscal', value: 'Factura FEL 5% SAT' },
+      { label: 'SaaS Corporativo', value: 'Q 150 – Q 350 / mes' },
+    ],
   },
   {
     id: 'familia_academia',
-    title: '2. Padres de Familia y Alumnos',
-    subtitle: 'Academia Bimodal de Arte (Sábados en Cobán + Cursos Online)',
-    badge: '100% Docentes con RENAS Vigente',
+    tabLabel: '02. Academia RENAS',
+    eyebrow: 'FORMACIÓN ARTÍSTICA SEGURA • SÁBADOS EN COBÁN & ONLINE',
+    headline: 'Educación plástica con docentes certificados RENAS vigente.',
     description:
-      'Formación artística segura y estructurada para niños, jóvenes y adultos. Talleres sabatinos presenciales en Cobán y cursos grabados con diploma verificable QR.',
+      'Talleres sabatinos presenciales en Cobán y cursos digitales bajo las 30 normas de gobernanza y protección infantil de ArtiumLabs Studio, con diplomas verificables por QR.',
     primaryRoute: '/academia',
-    primaryLabel: 'Reservar Cupo Sabatino / Online',
+    primaryLabel: 'Reservar Cupo Sabatino',
     secondaryRoute: '/repositorio',
-    secondaryLabel: 'Explorar Archivo Cultural Q’eqchi’',
-    highlightMetric: 'Sábados: Q 150 c/materiales o Q 50 s/materiales',
+    secondaryLabel: 'Archivo Cultural Q’eqchi’',
+    kpis: [
+      { label: 'Sábado c/ Materiales', value: 'Q 150.00 / sesión' },
+      { label: 'Sábado s/ Materiales', value: 'Q 50.00 / sesión' },
+      { label: 'Seguridad Docente', value: '100% RENAS Vigente' },
+    ],
   },
   {
     id: 'coleccionista',
-    title: '3. Coleccionistas y Compradores',
-    subtitle: 'Galería Soberana, Artesanía de Origen y Notaría Digital IDAR',
-    badge: 'Certificación Phygital NFC',
+    tabLabel: '03. Coleccionistas',
+    eyebrow: 'GALERÍA SOBERANA • ARTESANÍA DE ORIGEN • NOTARÍA NFC IDAR',
+    headline: 'Obra original con cadena de custodia criptográfica.',
     description:
-      'Adquiere obra original y artesanía de Alta Verapaz con cadena de custodia inmutable, chip NFC en el reverso, certificado COA en PDF y mercado secundario.',
+      'Cada pieza incorpora un chip NFC en el reverso vinculado al registro inmutable IDAR, certificado de autenticidad COA en PDF y acceso al mercado secundario con regalías de autor.',
     primaryRoute: '/galeria',
-    primaryLabel: 'Entrar a la Galería Obsidian',
+    primaryLabel: 'Entrar a la Galería',
     secondaryRoute: '/idar/JCCA-OL-2026-001',
-    secondaryLabel: 'Probar Verificador NFC IDAR',
-    highlightMetric: 'Regalías transparentes y trazabilidad criptográfica',
+    secondaryLabel: 'Verificar Obra NFC',
+    kpis: [
+      { label: 'Trazabilidad', value: 'Chip NFC + QR COA' },
+      { label: 'Mercado Secundario', value: 'Reventa Verificada' },
+      { label: 'Envío Asegurado', value: 'Forza / Boxful GT' },
+    ],
   },
   {
     id: 'artista',
-    title: '4. Artistas Visuales y Artesanos',
-    subtitle: 'Suite SaaS de 8 Herramientas Gratuitas, Química y Creator Studio',
-    badge: 'Cámara Lúcida + Mixelab + NFC',
+    tabLabel: '04. Artistas & SaaS',
+    eyebrow: 'SUITE DE 8 APPS GRATUITAS • QUÍMICA DE AUTOR • CREATOR STUDIO',
+    headline: 'Ingeniería química y herramientas ópticas para tu taller.',
     description:
-      'Potencia tu taller con Luminóleo y Artiumflow, certifica tus obras con chips NFC desde Q 20.00 y usa gratis nuestra Cámara Lúcida WebRTC, ArtiumMapper AR y Contratos GT.',
+      'Accede gratis a Cámara Lúcida WebRTC, MuralMapper AR y Contratos Legales GT. Formula con Luminóleo y Artiumflow y certifica tu catálogo con chips NFC desde Q 20.',
     primaryRoute: '/herramientas',
-    primaryLabel: 'Abrir Suite de 8 Herramientas',
+    primaryLabel: 'Abrir Suite de 8 Apps',
     secondaryRoute: '/studio',
     secondaryLabel: 'Ir a Creator Studio',
-    highlightMetric: 'Chip NFC suelto Q 20.00 • Pack IDAR Completo Q 100.00',
+    kpis: [
+      { label: 'Chip NFC Suelto', value: 'Q 20.00 c/u' },
+      { label: 'Pack IDAR Completo', value: 'Q 100.00 (NFC + COA)' },
+      { label: 'Química Artium', value: 'Luminóleo & Artiumflow' },
+    ],
   },
 ];
 
-export default function ArtiumLabsHomePage() {
-  // Estado para el Matraz Interactivo de Mixelab
+export default function ArtiumLabsLuxuryOSPage() {
+  // Iluminación Espacial Reactiva al Cursor (Spotlight Effect)
+  const [mousePos, setMousePos] = useState<{ x: number; y: number }>({ x: 600, y: 300 });
+
+  // Perfil activo en la Consola Espacial (Divulgación Progresiva sin saturación)
+  const [activeProfile, setActiveProfile] = useState<SpatialProfile>(SPATIAL_PROFILES[0]);
+  const [discoveryModalOpen, setDiscoveryModalOpen] = useState<boolean>(false);
+
+  // Estado del Instrumento Químico Mixelab
   const [mediumType, setMediumType] = useState<'luminoleo' | 'artiumflow'>('luminoleo');
   const [canvasWidthCm, setCanvasWidthCm] = useState<number>(60);
   const [canvasHeightCm, setCanvasHeightCm] = useState<number>(80);
   const [layerCoverage, setLayerCoverage] = useState<'veladura' | 'media' | 'empaste'>('media');
 
-  // Estado del Modal Enrutador de 4 Perfiles
-  const [discoveryModalOpen, setDiscoveryModalOpen] = useState<boolean>(false);
-  const [selectedProfile, setSelectedProfile] = useState<ProfileCardOption>(DISCOVERY_PROFILES[0]);
-
-  // Estado del Widget Chatbot IA / Captura de Leads
+  // Estado del Asistente Espacial (Leads -> Supabase + n8n)
   const [chatOpen, setChatOpen] = useState<boolean>(false);
   const [leadName, setLeadName] = useState<string>('');
   const [leadWhatsapp, setLeadWhatsapp] = useState<string>('');
-  const [leadEmail, setLeadEmail] = useState<string>('');
   const [leadProfile, setLeadProfile] = useState<ClientProfileType>('empresa_b2b');
   const [leadNotes, setLeadNotes] = useState<string>('');
   const [isSubmittingLead, setIsSubmittingLead] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Cálculos químicos en tiempo real del Matraz Mixelab
+  // Cálculos de precisión Mixelab
   const areaCm2 = canvasWidthCm * canvasHeightCm;
   const layerFactor =
     layerCoverage === 'veladura' ? 0.0022 : layerCoverage === 'media' ? 0.004 : 0.0068;
   const recommendedMl = Number(Math.max(1.5, areaCm2 * layerFactor).toFixed(1));
   const recommendedDrops = Math.ceil(recommendedMl * 20);
-  const flaskFillPercent = Math.min(92, Math.max(18, Math.round((recommendedMl / 60) * 100)));
+  const flaskFillPercent = Math.min(90, Math.max(20, Math.round((recommendedMl / 60) * 100)));
 
-  // Cálculos demostrativos auditados en vivo
+  // Cálculos financieros auditados
   const sampleMuralPeñascal = calculateMuralQuoteGtq({
     areaM2: 40.04,
     tier: 'intermedio',
@@ -134,17 +152,19 @@ export default function ArtiumLabsHomePage() {
   });
   const samplePublicArtwork = calculatePublicArtworkPrice(1500);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    window.setTimeout(() => {
-      setToastMessage(null);
-    }, 4500);
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    setMousePos({ x: e.clientX, y: e.clientY });
   };
 
-  const handleLeadSubmit = async (e: React.FormEvent<HTMLFormElement>, sourceModule: string) => {
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    window.setTimeout(() => setToastMessage(null), 4500);
+  };
+
+  const handleLeadSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!leadName.trim() || !leadWhatsapp.trim()) {
-      showToast('Por favor ingresa tu nombre y número de WhatsApp.');
+      showToast('Ingresa tu nombre y WhatsApp para continuar.');
       return;
     }
 
@@ -156,17 +176,12 @@ export default function ArtiumLabsHomePage() {
         body: JSON.stringify({
           full_name: leadName.trim(),
           whatsapp: leadWhatsapp.trim(),
-          email: leadEmail.trim(),
+          email: '',
           client_profile: leadProfile,
-          source_module: sourceModule,
-          estimated_value_gtq:
-            leadProfile === 'empresa_b2b'
-              ? 12000
-              : leadProfile === 'coleccionista'
-              ? 2500
-              : 150,
+          source_module: 'luxury_os_home',
+          estimated_value_gtq: leadProfile === 'empresa_b2b' ? 12000 : 250,
           payload_summary: {
-            notes: leadNotes.trim() || 'Solicitud desde Portada Neo',
+            notes: leadNotes.trim() || 'Consulta desde LuxuryOS Home',
             mixelab_medium: mediumType,
             canvas_cm2: areaCm2,
           },
@@ -175,230 +190,271 @@ export default function ArtiumLabsHomePage() {
 
       const result = (await response.json()) as { ok: boolean; error?: string };
       if (!response.ok || !result.ok) {
-        showToast(result.error ?? 'No se pudo registrar tu solicitud. Intenta de nuevo.');
+        showToast(result.error ?? 'Error al registrar. Intenta nuevamente.');
       } else {
-        showToast('¡Recibido! Tu asesor de ArtiumLabs te contactará por WhatsApp.');
+        showToast('Solicitud encriptada y registrada en ArtiumLabs OS.');
         setLeadName('');
         setLeadWhatsapp('');
-        setLeadEmail('');
         setLeadNotes('');
         setChatOpen(false);
       }
     } catch {
-      showToast('Error de red al enviar. Verifica tu conexión.');
+      showToast('Error de conexión con el servidor.');
     } finally {
       setIsSubmittingLead(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col selection:bg-amber-500 selection:text-zinc-950">
-      {/* Notificación Toast Propia (Cero alert() nativos) */}
+    <div
+      onMouseMove={handleMouseMove}
+      className="min-h-screen bg-[#050507] text-zinc-100 relative overflow-hidden selection:bg-amber-400 selection:text-black"
+    >
+      {/* Luz Ambiental Dinámica que sigue el Cursor (Spotlight LuxuryOS) */}
+      <div
+        className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-500"
+        style={{
+          background: `radial-gradient(650px circle at ${mousePos.x}px ${mousePos.y}px, rgba(245, 158, 11, 0.075), transparent 45%)`,
+        }}
+      />
+
+      {/* Orbes Atmosféricos de Fondo */}
+      <div className="pointer-events-none fixed -top-48 left-1/4 w-[520px] h-[520px] rounded-full bg-amber-500/[0.06] blur-[130px] animate-orb" />
+      <div className="pointer-events-none fixed top-1/2 -right-40 w-[460px] h-[460px] rounded-full bg-emerald-500/[0.05] blur-[140px] animate-orb" />
+
+      {/* Toast Flotante de Cristal */}
       {toastMessage && (
-        <div className="fixed top-20 right-4 z-50 max-w-sm rounded-2xl border border-amber-500/50 bg-zinc-900/95 backdrop-blur-md px-4 py-3 shadow-2xl flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
+        <div className="fixed top-20 right-6 z-50 max-w-sm luxury-glass rounded-2xl px-4 py-3 flex items-center gap-3 border border-amber-400/40">
+          <CheckCircle2 className="w-4 h-4 text-amber-300 shrink-0" />
           <p className="text-xs font-medium text-zinc-100">{toastMessage}</p>
         </div>
       )}
 
-      {/* Menú Adaptativo por Frecuencia de Uso */}
+      {/* Cápsula Espacial Flotante (Adaptive Dock) */}
       <AdaptiveNavbar onOpenDiscoveryModal={() => setDiscoveryModalOpen(true)} />
 
-      {/* HERO PRINCIPAL: PORTADA NEO ("MÁS ALLÁ DE LO INDUSTRIAL") + MATRAZ MIXELAB */}
-      <section className="relative overflow-hidden py-12 lg:py-20 border-b border-zinc-900">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.12),transparent_50%),radial-gradient(circle_at_bottom_left,rgba(16,185,129,0.08),transparent_50%)] pointer-events-none" />
+      {/* =====================================================================
+          SECCIÓN 1: HERO ESPACIAL MINIMALISTA (MÁXIMO AIRE Y JERARQUÍA VISUAL)
+      ====================================================================== */}
+      <section className="relative z-10 pt-36 pb-16 sm:pt-44 sm:pb-24 px-4 sm:px-6">
+        <div className="max-w-4xl mx-auto text-center space-y-8">
+          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.03] border border-white/10 backdrop-blur-xl">
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+            <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-300">
+              PHYGITAL LUXURY OS • COBÁN, GUATEMALA
+            </span>
+          </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Columna Izquierda: Manifiesto Neo + CTA Enrutador de 4 Perfiles */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs font-mono">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>ECOSISTEMA PHYGITAL • COBÁN, ALTA VERAPAZ, GUATEMALA</span>
+          <h1 className="text-5xl sm:text-7xl lg:text-8xl font-extrabold tracking-[-0.04em] text-white leading-[0.98]">
+            Más allá de lo{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-emerald-300">
+              Industrial.
+            </span>
+          </h1>
+
+          <p className="text-base sm:text-xl text-zinc-400 max-w-2xl mx-auto font-light leading-relaxed">
+            Donde la alta plástica, la química de autor y el muralismo monumental convergen con la
+            certificación biométrica y criptográfica <span className="text-zinc-200">IDAR NFC</span>.
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <button
+              type="button"
+              onClick={() => setDiscoveryModalOpen(true)}
+              className="uiverse-cta px-7 py-4 rounded-full text-sm font-bold flex items-center gap-2.5"
+            >
+              <Compass className="w-4 h-4" />
+              <span>Iniciar Descubrimiento</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+
+            <a
+              href="#mixelab-instrument"
+              className="px-7 py-4 rounded-full text-sm font-medium text-zinc-200 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 backdrop-blur-xl transition-all flex items-center gap-2"
+            >
+              <FlaskConical className="w-4 h-4 text-emerald-400" />
+              <span>Instrumento Mixelab</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          SECCIÓN 2: VENTANA ESPACIAL INTERACTIVA (LOS 4 PERFILES SIN SATURACIÓN)
+      ====================================================================== */}
+      <section className="relative z-10 py-8 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto space-y-6">
+          {/* Selector tipo Píldoras VisionOS */}
+          <div className="flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-full spatial-dock max-w-fit mx-auto">
+            {SPATIAL_PROFILES.map((profile) => {
+              const isSelected = activeProfile.id === profile.id;
+              return (
+                <button
+                  key={profile.id}
+                  type="button"
+                  onClick={() => setActiveProfile(profile)}
+                  className={`px-4 sm:px-5 py-2 rounded-full text-xs font-medium transition-all ${
+                    isSelected
+                      ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-black font-semibold shadow-lg shadow-amber-500/25'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {profile.tabLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Escenario Único de Cristal Esmerilado (Muestra solo el perfil activo) */}
+          <div className="luxury-glass rounded-[32px] p-8 sm:p-12 transition-all duration-500">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 space-y-5">
+                <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-amber-300 block">
+                  {activeProfile.eyebrow}
+                </span>
+                <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
+                  {activeProfile.headline}
+                </h2>
+                <p className="text-sm sm:text-base text-zinc-400 leading-relaxed font-light">
+                  {activeProfile.description}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-3">
+                  <Link
+                    href={activeProfile.primaryRoute}
+                    className="uiverse-cta px-6 py-3 rounded-full text-xs font-bold flex items-center gap-2"
+                  >
+                    <span>{activeProfile.primaryLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href={activeProfile.secondaryRoute}
+                    className="px-5 py-3 rounded-full text-xs font-medium text-zinc-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-all"
+                  >
+                    {activeProfile.secondaryLabel}
+                  </Link>
+                </div>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.08]">
-                Más allá de lo{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-amber-200 to-emerald-400">
-                  Industrial.
+              {/* Panel de Métricas Limpias del Perfil */}
+              <div className="lg:col-span-5 grid grid-cols-1 gap-3">
+                {activeProfile.kpis.map((kpi) => (
+                  <div
+                    key={kpi.label}
+                    className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.07] flex items-center justify-between"
+                  >
+                    <span className="text-xs text-zinc-400">{kpi.label}</span>
+                    <span className="text-sm font-mono font-semibold text-white">{kpi.value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          SECCIÓN 3: INSTRUMENTO CIENTÍFICO MIXELAB (DISEÑO DE PRECISIÓN)
+      ====================================================================== */}
+      <section id="mixelab-instrument" className="relative z-10 py-20 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto">
+          <div className="luxury-glass rounded-[32px] p-8 sm:p-12">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8 border-b border-white/[0.08]">
+              <div>
+                <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-emerald-400">
+                  LABORATORIO QUÍMICO INTERACTIVO
                 </span>
-              </h1>
+                <h2 className="text-2xl sm:text-3xl font-bold text-white mt-1">
+                  Dosificador Óptico Mixelab
+                </h2>
+              </div>
 
-              <p className="text-base sm:text-lg text-zinc-300 max-w-2xl leading-relaxed">
-                Fusionamos alta plástica, química aplicada de taller (<strong>Luminóleo</strong> y{' '}
-                <strong>Artiumflow</strong>), muralismo monumental B2B auditado y certificación
-                criptográfica NFC <strong>IDAR</strong> con seguridad docente <strong>RENAS</strong>.
-              </p>
-
-              {/* Botones Principales */}
-              <div className="flex flex-wrap items-center gap-4 pt-2">
+              {/* Selector de Fórmula */}
+              <div className="inline-flex p-1 rounded-full bg-black/50 border border-white/10">
                 <button
                   type="button"
-                  onClick={() => setDiscoveryModalOpen(true)}
-                  className="px-6 py-4 rounded-2xl font-bold text-sm bg-gradient-to-r from-amber-500 to-amber-400 text-zinc-950 hover:from-amber-400 hover:to-amber-300 transition-all shadow-xl shadow-amber-500/20 flex items-center gap-2.5"
+                  onClick={() => setMediumType('luminoleo')}
+                  className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
+                    mediumType === 'luminoleo'
+                      ? 'bg-amber-400 text-black font-semibold'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
                 >
-                  <Compass className="w-5 h-5" />
-                  <span>INICIAR DESCUBRIMIENTO (4 PERFILES)</span>
-                  <ArrowRight className="w-4 h-4" />
+                  Luminóleo (Óleo)
                 </button>
-
-                <Link
-                  href="/galeria"
-                  className="px-5 py-4 rounded-2xl font-semibold text-sm border border-zinc-800 bg-zinc-900/80 hover:border-amber-500/40 text-zinc-200 transition-all flex items-center gap-2"
+                <button
+                  type="button"
+                  onClick={() => setMediumType('artiumflow')}
+                  className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
+                    mediumType === 'artiumflow'
+                      ? 'bg-emerald-400 text-black font-semibold'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
                 >
-                  <Gem className="w-4 h-4 text-amber-400" />
-                  <span>Explorar Galería & IDAR</span>
-                </Link>
-              </div>
-
-              {/* Indicadores Reales de Gobernanza, SAT y Certificación */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
-                <div className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800/90">
-                  <p className="text-[11px] font-mono text-zinc-400">CERTIFICACIÓN NFC</p>
-                  <p className="text-base font-bold text-white mt-0.5">Q 20 / Q 100</p>
-                  <p className="text-[11px] text-emerald-400">Chip suelto o Pack COA</p>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800/90">
-                  <p className="text-[11px] font-mono text-zinc-400">ACADEMIA COBÁN</p>
-                  <p className="text-base font-bold text-white mt-0.5">RENAS Vigente</p>
-                  <p className="text-[11px] text-amber-400">Sábados Q150 / Q50</p>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800/90">
-                  <p className="text-[11px] font-mono text-zinc-400">MURALISMO B2B</p>
-                  <p className="text-base font-bold text-white mt-0.5">4 Planes FEL</p>
-                  <p className="text-[11px] text-cyan-400">Desde Q 400 / m²</p>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800/90">
-                  <p className="text-[11px] font-mono text-zinc-400">SUITE ARTÍSTICA</p>
-                  <p className="text-base font-bold text-white mt-0.5">8 Apps SaaS</p>
-                  <p className="text-[11px] text-purple-400">Cámara Lúcida + AR</p>
-                </div>
+                  Artiumflow (Acrílico)
+                </button>
               </div>
             </div>
 
-            {/* Columna Derecha: MATRAZ INTERACTIVO MIXELAB EN VIVO */}
-            <div className="lg:col-span-5">
-              <div className="rounded-3xl border border-zinc-800 bg-zinc-900/75 backdrop-blur-xl p-6 sm:p-7 shadow-2xl space-y-5">
-                <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center">
-                      <FlaskConical className="w-5 h-5 text-emerald-400" />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-bold text-white">
-                        Matraz Interactivo Mixelab
-                      </h2>
-                      <p className="text-[11px] text-zinc-400">
-                        Dosificador químico por área de lienzo (cm²)
-                      </p>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                    Fórmula Artium
-                  </span>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-8 items-center">
+              {/* Visualización del Matraz de Cristal */}
+              <div className="lg:col-span-5 flex flex-col items-center justify-center p-6 rounded-3xl bg-black/40 border border-white/[0.06]">
+                <div className="relative w-32 h-36 flex items-center justify-center">
+                  <svg viewBox="0 0 100 120" className="w-full h-full">
+                    <defs>
+                      <clipPath id="luxuryFlaskClip">
+                        <path d="M38 10 H62 V38 L88 98 C91 105 86 112 78 112 H22 C14 112 9 105 12 98 L38 38 Z" />
+                      </clipPath>
+                    </defs>
+                    <g clipPath="url(#luxuryFlaskClip)">
+                      <rect
+                        x="0"
+                        y={115 - flaskFillPercent}
+                        width="100"
+                        height={flaskFillPercent + 10}
+                        fill={mediumType === 'luminoleo' ? '#fbbf24' : '#34d399'}
+                        fillOpacity="0.38"
+                      />
+                      <circle
+                        cx="45"
+                        cy={102 - flaskFillPercent * 0.35}
+                        r="2.5"
+                        fill="#ffffff"
+                        fillOpacity="0.7"
+                      />
+                      <circle
+                        cx="58"
+                        cy={94 - flaskFillPercent * 0.5}
+                        r="1.8"
+                        fill="#ffffff"
+                        fillOpacity="0.5"
+                      />
+                    </g>
+                    <path
+                      d="M38 10 H62 V38 L88 98 C91 105 86 112 78 112 H22 C14 112 9 105 12 98 L38 38 Z"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.35)"
+                      strokeWidth="2.2"
+                    />
+                  </svg>
                 </div>
 
-                {/* Selector de Químico */}
-                <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-zinc-950 border border-zinc-800">
-                  <button
-                    type="button"
-                    onClick={() => setMediumType('luminoleo')}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-semibold transition-all ${
-                      mediumType === 'luminoleo'
-                        ? 'bg-amber-500 text-zinc-950 shadow'
-                        : 'text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    Luminóleo (Óleo)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMediumType('artiumflow')}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-semibold transition-all ${
-                      mediumType === 'artiumflow'
-                        ? 'bg-emerald-500 text-zinc-950 shadow'
-                        : 'text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    Artiumflow (Acrílico)
-                  </button>
+                <div className="text-center mt-3">
+                  <p className="text-3xl font-extrabold text-white tracking-tight">
+                    {recommendedMl} <span className="text-base font-normal text-amber-300">ml</span>
+                  </p>
+                  <p className="text-xs font-mono text-zinc-400 mt-0.5">
+                    {recommendedDrops} gotas • Superficie {areaCm2.toLocaleString()} cm²
+                  </p>
                 </div>
+              </div>
 
-                {/* Visualización del Matraz Erlenmeyer + Resultados */}
-                <div className="grid grid-cols-12 gap-4 items-center bg-zinc-950/90 rounded-2xl p-4 border border-zinc-800/80">
-                  {/* Matraz SVG Dinámico */}
-                  <div className="col-span-5 flex flex-col items-center justify-center">
-                    <div className="relative w-24 h-28 flex items-center justify-center">
-                      <svg viewBox="0 0 100 120" className="w-full h-full">
-                        <defs>
-                          <clipPath id="flaskClip">
-                            <path d="M38 10 H62 V38 L88 98 C91 105 86 112 78 112 H22 C14 112 9 105 12 98 L38 38 Z" />
-                          </clipPath>
-                        </defs>
-                        {/* Líquido reactivo según sliders */}
-                        <g clipPath="url(#flaskClip)">
-                          <rect
-                            x="0"
-                            y={115 - flaskFillPercent}
-                            width="100"
-                            height={flaskFillPercent + 10}
-                            fill={mediumType === 'luminoleo' ? '#f59e0b' : '#10b981'}
-                            fillOpacity="0.45"
-                          />
-                          <circle
-                            cx="42"
-                            cy={105 - flaskFillPercent * 0.3}
-                            r="3"
-                            fill={mediumType === 'luminoleo' ? '#fcd34d' : '#6ee7b7'}
-                          />
-                          <circle
-                            cx="58"
-                            cy={98 - flaskFillPercent * 0.5}
-                            r="2.2"
-                            fill={mediumType === 'luminoleo' ? '#fcd34d' : '#6ee7b7'}
-                          />
-                        </g>
-                        {/* Contorno del Matraz */}
-                        <path
-                          d="M38 10 H62 V38 L88 98 C91 105 86 112 78 112 H22 C14 112 9 105 12 98 L38 38 Z"
-                          fill="none"
-                          stroke={mediumType === 'luminoleo' ? '#fbbf24' : '#34d399'}
-                          strokeWidth="3"
-                        />
-                        <line x1="33" y1="10" x2="67" y2="10" stroke="#a1a1aa" strokeWidth="4" />
-                      </svg>
-                    </div>
-                    <span className="text-[10px] font-mono text-zinc-400 mt-1">
-                      Área: {areaCm2.toLocaleString()} cm²
-                    </span>
-                  </div>
-
-                  {/* Lectura de Dosificación */}
-                  <div className="col-span-7 space-y-2">
-                    <div className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800">
-                      <p className="text-[10px] font-mono text-zinc-400 uppercase">
-                        Dosis Exacta Sugerida
-                      </p>
-                      <p className="text-xl font-extrabold text-white">
-                        {recommendedMl} ml{' '}
-                        <span className="text-xs font-normal text-amber-400">
-                          ({recommendedDrops} gotas)
-                        </span>
-                      </p>
-                    </div>
-                    <p className="text-[11px] text-zinc-300 leading-snug">
-                      {mediumType === 'luminoleo'
-                        ? 'Acelera el secado del óleo en 40% y realza el brillo óptico sin amarillear.'
-                        : 'Elimina marcas de pincel en acrílico y extiende el tiempo abierto en climas húmedos.'}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Controles Sliders de Ancho, Alto y Capa */}
-                <div className="space-y-3">
+              {/* Controles de Precisión */}
+              <div className="lg:col-span-7 space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-zinc-400">Ancho del Lienzo</span>
+                    <div className="flex justify-between text-xs mb-2">
+                      <span className="text-zinc-400">Ancho del Soporte</span>
                       <span className="font-mono text-white">{canvasWidthCm} cm</span>
                     </div>
                     <input
@@ -407,13 +463,13 @@ export default function ArtiumLabsHomePage() {
                       max={200}
                       value={canvasWidthCm}
                       onChange={(e) => setCanvasWidthCm(Number(e.target.value))}
-                      className="w-full accent-amber-400 cursor-pointer"
+                      className="w-full spatial-slider"
                     />
                   </div>
 
                   <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-zinc-400">Alto del Lienzo</span>
+                    <div className="flex justify-between text-xs mb-2">
+                      <span className="text-zinc-400">Alto del Soporte</span>
                       <span className="font-mono text-white">{canvasHeightCm} cm</span>
                     </div>
                     <input
@@ -422,40 +478,41 @@ export default function ArtiumLabsHomePage() {
                       max={200}
                       value={canvasHeightCm}
                       onChange={(e) => setCanvasHeightCm(Number(e.target.value))}
-                      className="w-full accent-amber-400 cursor-pointer"
+                      className="w-full spatial-slider"
                     />
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 pt-1">
-                    {(['veladura', 'media', 'empaste'] as const).map((layer) => (
-                      <button
-                        key={layer}
-                        type="button"
-                        onClick={() => setLayerCoverage(layer)}
-                        className={`py-1.5 rounded-xl text-[11px] font-mono uppercase border transition-all ${
-                          layerCoverage === layer
-                            ? 'border-amber-400 bg-amber-500/15 text-amber-300'
-                            : 'border-zinc-800 bg-zinc-950 text-zinc-400'
-                        }`}
-                      >
-                        {layer}
-                      </button>
-                    ))}
                   </div>
                 </div>
 
-                <div className="pt-2 flex items-center justify-between gap-3">
+                <div className="grid grid-cols-3 gap-2.5">
+                  {(['veladura', 'media', 'empaste'] as const).map((layer) => (
+                    <button
+                      key={layer}
+                      type="button"
+                      onClick={() => setLayerCoverage(layer)}
+                      className={`py-2.5 rounded-2xl text-xs font-mono uppercase transition-all ${
+                        layerCoverage === layer
+                          ? 'bg-white/15 text-white border border-white/25'
+                          : 'bg-white/[0.03] text-zinc-500 border border-white/[0.06] hover:text-zinc-300'
+                      }`}
+                    >
+                      {layer}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                   <Link
                     href="/taller"
-                    className="flex-1 text-center py-3 rounded-xl text-xs font-bold bg-zinc-100 text-zinc-950 hover:bg-amber-400 transition-colors"
+                    className="uiverse-cta px-6 py-3 rounded-full text-xs font-bold"
                   >
-                    Pedir Kit Químico + 3 NFC
+                    Adquirir Kit Químico + 3 Chips NFC
                   </Link>
                   <Link
                     href="/herramientas/mixelab"
-                    className="px-4 py-3 rounded-xl text-xs font-mono border border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700"
+                    className="text-xs font-mono text-zinc-400 hover:text-white flex items-center gap-1"
                   >
-                    Abrir Mixelab Pro
+                    <span>Abrir Laboratorio Completo</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
@@ -464,324 +521,210 @@ export default function ArtiumLabsHomePage() {
         </div>
       </section>
 
-      {/* MAPA DE LOS 6 BLOQUES DEL ECOSISTEMA ARTIUMLABS */}
-      <section className="py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <span className="text-xs font-mono uppercase tracking-widest text-amber-400">
-              Arquitectura Unificada Phygital
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mt-1">
-              Los 6 Bloques Comerciales de ArtiumLabs
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => setDiscoveryModalOpen(true)}
-            className="text-xs font-mono text-amber-400 hover:text-amber-300 flex items-center gap-1.5"
-          >
-            <span>¿No sabes por dónde empezar? Abre el Enrutador de 4 Perfiles</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+      {/* =====================================================================
+          SECCIÓN 4: BENTO GRID ESPACIAL DE LOS 6 ECOSISTEMAS
+      ====================================================================== */}
+      <section className="relative z-10 py-16 px-4 sm:px-6 max-w-6xl mx-auto space-y-10">
+        <div className="text-center max-w-2xl mx-auto space-y-2">
+          <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-500">
+            ARQUITECTURA MODULAR
+          </span>
+          <h2 className="text-3xl font-bold text-white tracking-tight">
+            Ecosistema Unificado ArtiumLabs
+          </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* Bloque 1 */}
-          <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6 flex flex-col justify-between hover:border-amber-500/40 transition-all">
-            <div className="space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <Link
+            href="/galeria"
+            className="luxury-glass-interactive rounded-3xl p-7 flex flex-col justify-between group"
+          >
+            <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="px-2.5 py-1 rounded-md text-[10px] font-mono bg-amber-500/15 text-amber-300">
-                  BLOQUE 1 • GALERÍA & IDAR
-                </span>
-                <QrCode className="w-5 h-5 text-amber-400" />
+                <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+                  <QrCode className="w-5 h-5 text-amber-300" />
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-zinc-600 group-hover:text-amber-300 transition-colors" />
               </div>
-              <h3 className="text-lg font-bold text-white">
-                Galería Obsidian, Artesanía y Notaría NFC
-              </h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Obra original, artesanía de origen y mercado secundario con certificado COA en PDF.
-                Ejemplo facturación dual SAT (Obra Q 1,500 ➔ Público Q {samplePublicArtwork}).
+              <h3 className="text-lg font-semibold text-white">Galería & Notaría IDAR</h3>
+              <p className="text-xs text-zinc-400 leading-relaxed font-light">
+                Obra original, artesanía de origen y verificación NFC. Transparencia fiscal SAT (Ej:
+                Obra Q 1,500 ➔ Público Q {samplePublicArtwork}).
               </p>
             </div>
-            <div className="pt-5 flex items-center gap-3">
-              <Link
-                href="/galeria"
-                className="text-xs font-semibold text-amber-400 hover:underline flex items-center gap-1"
-              >
-                Ir a /galeria <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <Link
-                href="/artistas"
-                className="text-xs font-mono text-zinc-400 hover:text-white"
-              >
-                Directorio Artistas
-              </Link>
-            </div>
-          </div>
+            <span className="text-[11px] font-mono text-amber-300/90 pt-6 block">
+              /galeria • /idar/[code]
+            </span>
+          </Link>
 
-          {/* Bloque 2 */}
-          <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6 flex flex-col justify-between hover:border-emerald-500/40 transition-all">
-            <div className="space-y-3">
+          <Link
+            href="/servicios/murales"
+            className="luxury-glass-interactive rounded-3xl p-7 flex flex-col justify-between group"
+          >
+            <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="px-2.5 py-1 rounded-md text-[10px] font-mono bg-emerald-500/15 text-emerald-300">
-                  BLOQUE 2 • TALLER & MURALISMO
-                </span>
-                <Building2 className="w-5 h-5 text-emerald-400" />
+                <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+                  <Building2 className="w-5 h-5 text-emerald-300" />
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-zinc-600 group-hover:text-emerald-300 transition-colors" />
               </div>
-              <h3 className="text-lg font-bold text-white">
-                Química de Arte y Cotizador de Murales B2B
-              </h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Luminóleo, Artiumflow, Caballetes y Kits NFC. Caso auditado El Peñascal (40.04 m²
-                Plan Intermedio): Q {sampleMuralPeñascal.totalInvoiceGtq.toLocaleString()} FEL
-                incluido.
+              <h3 className="text-lg font-semibold text-white">Muralismo B2B & Taller</h3>
+              <p className="text-xs text-zinc-400 leading-relaxed font-light">
+                4 planes de muralismo y maquetas SAF. Referencia auditada El Peñascal (40.04 m²): Q{' '}
+                {sampleMuralPeñascal.totalInvoiceGtq.toLocaleString()} FEL incluido.
               </p>
             </div>
-            <div className="pt-5 flex items-center gap-3">
-              <Link
-                href="/servicios/murales"
-                className="text-xs font-semibold text-emerald-400 hover:underline flex items-center gap-1"
-              >
-                Cotizar Mural <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <Link href="/taller" className="text-xs font-mono text-zinc-400 hover:text-white">
-                Tienda /taller
-              </Link>
-            </div>
-          </div>
+            <span className="text-[11px] font-mono text-emerald-300/90 pt-6 block">
+              /servicios/murales • /taller
+            </span>
+          </Link>
 
-          {/* Bloque 3 */}
-          <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6 flex flex-col justify-between hover:border-purple-500/40 transition-all">
-            <div className="space-y-3">
+          <Link
+            href="/herramientas"
+            className="luxury-glass-interactive rounded-3xl p-7 flex flex-col justify-between group"
+          >
+            <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="px-2.5 py-1 rounded-md text-[10px] font-mono bg-purple-500/15 text-purple-300">
-                  BLOQUE 3 • SUITE SAAS (8 APPS)
-                </span>
-                <Palette className="w-5 h-5 text-purple-400" />
+                <div className="w-10 h-10 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center">
+                  <Palette className="w-5 h-5 text-purple-300" />
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-zinc-600 group-hover:text-purple-300 transition-colors" />
               </div>
-              <h3 className="text-lg font-bold text-white">
-                Herramientas Gratuitas para Creadores
-              </h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Cámara Lúcida v21.1 WebRTC, MuralMapper AR, Simulador de Composición Áurea,
-                Cotizador Paramétrico, Contratos Legales GT (Decreto 33-98) y Narrator IA.
+              <h3 className="text-lg font-semibold text-white">Suite SaaS (8 Herramientas)</h3>
+              <p className="text-xs text-zinc-400 leading-relaxed font-light">
+                Cámara Lúcida v21.1 WebRTC, MuralMapper AR, Simulador Áureo, Cotizador Paramétrico y
+                Contratos Legales GT (Decreto 33-98).
               </p>
             </div>
-            <div className="pt-5 flex items-center gap-3">
-              <Link
-                href="/herramientas"
-                className="text-xs font-semibold text-purple-400 hover:underline flex items-center gap-1"
-              >
-                Abrir Suite SaaS <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <Link
-                href="/herramientas/contratos"
-                className="text-xs font-mono text-zinc-400 hover:text-white"
-              >
-                Contratos GT
-              </Link>
-            </div>
-          </div>
+            <span className="text-[11px] font-mono text-purple-300/90 pt-6 block">
+              /herramientas/*
+            </span>
+          </Link>
 
-          {/* Bloque 4 */}
-          <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6 flex flex-col justify-between hover:border-amber-500/40 transition-all">
-            <div className="space-y-3">
+          <Link
+            href="/academia"
+            className="luxury-glass-interactive rounded-3xl p-7 flex flex-col justify-between group"
+          >
+            <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="px-2.5 py-1 rounded-md text-[10px] font-mono bg-amber-500/15 text-amber-300">
-                  BLOQUE 4 • ACADEMIA & ARCHIVO
-                </span>
-                <GraduationCap className="w-5 h-5 text-amber-400" />
+                <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+                  <GraduationCap className="w-5 h-5 text-amber-300" />
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-zinc-600 group-hover:text-amber-300 transition-colors" />
               </div>
-              <h3 className="text-lg font-bold text-white">
-                Academia RENAS y Repositorio Q’eqchi’
-              </h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Talleres presenciales de sábado en Cobán (Q 150 c/materiales o Q 50 s/materiales) y
-                Artium Explorer conectado a Internet Archive S3 API sin costo de servidor.
+              <h3 className="text-lg font-semibold text-white">Academia RENAS & Archivo</h3>
+              <p className="text-xs text-zinc-400 leading-relaxed font-light">
+                Sábados presenciales en Cobán (Q 150 / Q 50) con docentes RENAS vigente y Artium
+                Explorer conectado a Internet Archive.
               </p>
             </div>
-            <div className="pt-5 flex items-center gap-3">
-              <Link
-                href="/academia"
-                className="text-xs font-semibold text-amber-400 hover:underline flex items-center gap-1"
-              >
-                Reservar Sábado <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <Link
-                href="/repositorio"
-                className="text-xs font-mono text-zinc-400 hover:text-white"
-              >
-                Artium Explorer
-              </Link>
-            </div>
-          </div>
+            <span className="text-[11px] font-mono text-amber-300/90 pt-6 block">
+              /academia • /repositorio
+            </span>
+          </Link>
 
-          {/* Bloque 5 */}
-          <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6 flex flex-col justify-between hover:border-cyan-500/40 transition-all">
-            <div className="space-y-3">
+          <Link
+            href="/enterprise"
+            className="luxury-glass-interactive rounded-3xl p-7 flex flex-col justify-between group"
+          >
+            <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="px-2.5 py-1 rounded-md text-[10px] font-mono bg-cyan-500/15 text-cyan-300">
-                  BLOQUE 5 • ARTIUM ENTERPRISE
-                </span>
-                <Layers className="w-5 h-5 text-cyan-400" />
+                <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center">
+                  <Layers className="w-5 h-5 text-cyan-300" />
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-zinc-600 group-hover:text-cyan-300 transition-colors" />
               </div>
-              <h3 className="text-lg font-bold text-white">
-                Micrositios B2B y Las 30 Normas de Gobernanza
-              </h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Alojamiento unificado en Supabase para clientes empresariales de Cobán (/go-working,
-                /aureus, /adri) desde Q 150/mes y transparencia criptográfica de datos.
+              <h3 className="text-lg font-semibold text-white">Artium Enterprise B2B</h3>
+              <p className="text-xs text-zinc-400 leading-relaxed font-light">
+                Micrositios corporativos dinámicos (/go-working, /aureus, /adri) y transparencia de
+                las 30 normas institucionales.
               </p>
             </div>
-            <div className="pt-5 flex items-center gap-3">
-              <Link
-                href="/enterprise"
-                className="text-xs font-semibold text-cyan-400 hover:underline flex items-center gap-1"
-              >
-                Ver Planes B2B <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <Link
-                href="/planes-y-privacidad"
-                className="text-xs font-mono text-zinc-400 hover:text-white"
-              >
-                30 Normas y Privacidad
-              </Link>
-            </div>
-          </div>
+            <span className="text-[11px] font-mono text-cyan-300/90 pt-6 block">
+              /enterprise • /planes-y-privacidad
+            </span>
+          </Link>
 
-          {/* Bloque 6 */}
-          <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6 flex flex-col justify-between hover:border-emerald-500/40 transition-all">
-            <div className="space-y-3">
+          <Link
+            href="/studio"
+            className="luxury-glass-interactive rounded-3xl p-7 flex flex-col justify-between group"
+          >
+            <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="px-2.5 py-1 rounded-md text-[10px] font-mono bg-zinc-800 text-zinc-300">
-                  BLOQUE 6 • PANELES ERP POR ROL
-                </span>
-                <Award className="w-5 h-5 text-amber-400" />
+                <div className="w-10 h-10 rounded-2xl bg-white/[0.06] border border-white/15 flex items-center justify-center">
+                  <Gem className="w-5 h-5 text-zinc-200" />
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-zinc-600 group-hover:text-white transition-colors" />
               </div>
-              <h3 className="text-lg font-bold text-white">
-                Mi Bóveda, Creator Studio y Admin V2 ERP
-              </h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Paneles blindados por Middleware: subida de obra con garbage collection, Bóveda KYC
-                con OCR de DPI (13 dígitos), 5 Medallas de honor y planilla de muralismo (Q 80/h).
+              <h3 className="text-lg font-semibold text-white">Bóveda, Studio & Admin ERP</h3>
+              <p className="text-xs text-zinc-400 leading-relaxed font-light">
+                Paneles privados protegidos por rol: subida de obra, Bóveda KYC con OCR de DPI, 5
+                medallas y control de cuadrillas (Q 80/h).
               </p>
             </div>
-            <div className="pt-5 flex items-center gap-3">
-              <Link
-                href="/studio"
-                className="text-xs font-semibold text-white hover:text-amber-400 flex items-center gap-1"
-              >
-                Creator Studio <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <Link href="/boveda" className="text-xs font-mono text-zinc-400 hover:text-white">
-                Bóveda Buyer
-              </Link>
-              <Link href="/admin" className="text-xs font-mono text-amber-400 hover:underline">
-                Admin
-              </Link>
-            </div>
-          </div>
+            <span className="text-[11px] font-mono text-zinc-300 pt-6 block">
+              /boveda • /studio • /admin
+            </span>
+          </Link>
         </div>
       </section>
 
-      {/* MODAL ENRUTADOR DE LOS 4 PERFILES ("INICIAR DESCUBRIMIENTO") */}
+      {/* =====================================================================
+          MODAL ESPACIAL DE DESCUBRIMIENTO (4 PERFILES)
+      ====================================================================== */}
       {discoveryModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="max-w-4xl w-full rounded-3xl border border-zinc-800 bg-zinc-950 p-6 sm:p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-4 border-b border-zinc-800 pb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-2xl">
+          <div className="max-w-3xl w-full luxury-glass rounded-[32px] p-6 sm:p-10 space-y-6">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div>
-                <span className="text-xs font-mono uppercase tracking-widest text-amber-400">
-                  Enrutador Inteligente de Prospectos
+                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-300">
+                  NAVEGACIÓN GUIADA LUXURY OS
                 </span>
-                <h2 className="text-2xl font-bold text-white mt-1">
-                  ¿Con cuál de los 4 perfiles te identificas hoy?
-                </h2>
+                <h3 className="text-xl font-bold text-white mt-1">
+                  Selecciona tu ruta de ingreso
+                </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setDiscoveryModalOpen(false)}
-                className="p-2 rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white"
+                className="p-2 rounded-full bg-white/[0.05] text-zinc-400 hover:text-white"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Selector de los 4 Perfiles */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {DISCOVERY_PROFILES.map((prof) => {
-                const active = selectedProfile.id === prof.id;
-                return (
-                  <button
-                    key={prof.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedProfile(prof);
-                      setLeadProfile(prof.id);
-                    }}
-                    className={`text-left p-4 rounded-2xl border transition-all ${
-                      active
-                        ? 'border-amber-400 bg-amber-500/10 shadow-lg shadow-amber-500/10'
-                        : 'border-zinc-800 bg-zinc-900/60 hover:border-zinc-700'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="text-xs font-bold text-white">{prof.title}</span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-zinc-800 text-amber-300">
-                        {prof.badge}
-                      </span>
-                    </div>
-                    <p className="text-xs text-zinc-400">{prof.subtitle}</p>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Detalle del Perfil Seleccionado + Rutas Directas */}
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-lg font-bold text-amber-400">{selectedProfile.title}</h3>
-                <span className="text-xs font-mono text-emerald-400">
-                  {selectedProfile.highlightMetric}
-                </span>
-              </div>
-              <p className="text-sm text-zinc-300 leading-relaxed">
-                {selectedProfile.description}
-              </p>
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              {SPATIAL_PROFILES.map((prof) => (
                 <Link
-                  href={selectedProfile.primaryRoute}
+                  key={prof.id}
+                  href={prof.primaryRoute}
                   onClick={() => setDiscoveryModalOpen(false)}
-                  className="px-5 py-3 rounded-xl text-xs font-bold bg-amber-400 text-zinc-950 hover:bg-amber-300 transition-colors flex items-center gap-2"
+                  className="p-5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] hover:border-amber-400/40 transition-all space-y-2 group"
                 >
-                  <span>{selectedProfile.primaryLabel}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white">{prof.tabLabel}</span>
+                    <ArrowRight className="w-4 h-4 text-zinc-500 group-hover:text-amber-300 group-hover:translate-x-1 transition-all" />
+                  </div>
+                  <p className="text-xs text-zinc-400 font-light leading-relaxed">
+                    {prof.headline}
+                  </p>
                 </Link>
-                <Link
-                  href={selectedProfile.secondaryRoute}
-                  onClick={() => setDiscoveryModalOpen(false)}
-                  className="px-4 py-3 rounded-xl text-xs font-mono border border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-amber-500/50"
-                >
-                  {selectedProfile.secondaryLabel}
-                </Link>
-              </div>
+              ))}
             </div>
           </div>
         </div>
       )}
 
-      {/* WIDGET FLOTANTE CHATBOT IA / CAPTURA DE LEADS (CONECTADO A public.leads Y n8n) */}
-      <div className="fixed bottom-5 right-5 z-40">
+      {/* =====================================================================
+          ORBE FLOTANTE DEL ASISTENTE ESPACIAL (SUPABASE LEADS + N8N)
+      ====================================================================== */}
+      <div className="fixed bottom-6 right-6 z-40">
         {chatOpen ? (
-          <div className="w-80 sm:w-96 rounded-3xl border border-amber-500/40 bg-zinc-950/95 backdrop-blur-xl p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <div className="w-80 sm:w-96 luxury-glass rounded-3xl p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-amber-400" />
-                <div>
-                  <h3 className="text-xs font-bold text-white">Asistente Comercial ArtiumLabs</h3>
-                  <p className="text-[10px] text-emerald-400 font-mono">
-                    Conectado a Supabase leads + WhatsApp
-                  </p>
-                </div>
+                <ShieldCheck className="w-4 h-4 text-amber-300" />
+                <span className="text-xs font-semibold text-white">Concierge ArtiumLabs OS</span>
               </div>
               <button
                 type="button"
@@ -792,76 +735,51 @@ export default function ArtiumLabsHomePage() {
               </button>
             </div>
 
-            <form
-              onSubmit={(e) => void handleLeadSubmit(e, 'chatbot_portada_neo')}
-              className="space-y-3"
-            >
-              <div>
-                <label className="block text-[11px] font-mono text-zinc-400 mb-1">
-                  Tu Perfil Principal
-                </label>
-                <select
-                  value={leadProfile}
-                  onChange={(e) => setLeadProfile(e.target.value as ClientProfileType)}
-                  className="w-full rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-xs text-white"
-                >
-                  <option value="empresa_b2b">Empresa / Municipalidad (Murales / B2B)</option>
-                  <option value="familia_academia">Padre de Familia / Alumno (Academia)</option>
-                  <option value="coleccionista">Coleccionista / Comprador de Obra</option>
-                  <option value="artista">Artista / Artesano (Química / NFC)</option>
-                </select>
-              </div>
+            <form onSubmit={(e) => void handleLeadSubmit(e)} className="space-y-3">
+              <select
+                value={leadProfile}
+                onChange={(e) => setLeadProfile(e.target.value as ClientProfileType)}
+                className="w-full rounded-2xl bg-black/60 border border-white/10 px-3.5 py-2.5 text-xs text-white"
+              >
+                <option value="empresa_b2b">Empresa / Municipalidad (Murales / B2B)</option>
+                <option value="familia_academia">Padre de Familia / Alumno (Academia)</option>
+                <option value="coleccionista">Coleccionista / Comprador</option>
+                <option value="artista">Artista / Artesano (Química / NFC)</option>
+              </select>
 
-              <div>
-                <label className="block text-[11px] font-mono text-zinc-400 mb-1">
-                  Nombre Completo *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={leadName}
-                  onChange={(e) => setLeadName(e.target.value)}
-                  placeholder="Ej. Lic. Carlos Morales"
-                  className="w-full rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-xs text-white"
-                />
-              </div>
+              <input
+                type="text"
+                required
+                value={leadName}
+                onChange={(e) => setLeadName(e.target.value)}
+                placeholder="Tu nombre completo *"
+                className="w-full rounded-2xl bg-black/60 border border-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500"
+              />
 
-              <div>
-                <label className="block text-[11px] font-mono text-zinc-400 mb-1">
-                  WhatsApp (Guatemala) *
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={leadWhatsapp}
-                  onChange={(e) => setLeadWhatsapp(e.target.value)}
-                  placeholder="Ej. 5544-3322"
-                  className="w-full rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-xs text-white"
-                />
-              </div>
+              <input
+                type="tel"
+                required
+                value={leadWhatsapp}
+                onChange={(e) => setLeadWhatsapp(e.target.value)}
+                placeholder="WhatsApp (Guatemala) *"
+                className="w-full rounded-2xl bg-black/60 border border-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500"
+              />
 
-              <div>
-                <label className="block text-[11px] font-mono text-zinc-400 mb-1">
-                  ¿Qué deseas cotizar o consultar?
-                </label>
-                <input
-                  type="text"
-                  value={leadNotes}
-                  onChange={(e) => setLeadNotes(e.target.value)}
-                  placeholder="Ej. Mural 25m² en hotel / Taller sabatino"
-                  className="w-full rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-xs text-white"
-                />
-              </div>
+              <input
+                type="text"
+                value={leadNotes}
+                onChange={(e) => setLeadNotes(e.target.value)}
+                placeholder="¿En qué proyecto te acompañamos?"
+                className="w-full rounded-2xl bg-black/60 border border-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500"
+              />
 
               <button
                 type="submit"
                 disabled={isSubmittingLead}
-                className="w-full py-2.5 rounded-xl text-xs font-bold bg-amber-400 text-zinc-950 hover:bg-amber-300 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                className="uiverse-cta w-full py-3 rounded-full text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>
-                  {isSubmittingLead ? 'Registrando en Supabase...' : 'Recibir Dossier por WhatsApp'}
-                </span>
+                <span>{isSubmittingLead ? 'Sincronizando...' : 'Recibir Dossier en WhatsApp'}</span>
               </button>
             </form>
           </div>
@@ -869,10 +787,11 @@ export default function ArtiumLabsHomePage() {
           <button
             type="button"
             onClick={() => setChatOpen(true)}
-            className="px-4 py-3.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 text-zinc-950 font-bold text-xs shadow-2xl shadow-amber-500/30 flex items-center gap-2 hover:scale-105 transition-transform"
+            className="spatial-dock px-5 py-3 rounded-full text-xs font-medium text-white hover:border-amber-400/50 transition-all flex items-center gap-2.5"
           >
-            <MessageSquare className="w-4 h-4" />
-            <span>Cotizar / Asistente IA</span>
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+            <MessageSquare className="w-3.5 h-3.5 text-amber-300" />
+            <span>Concierge IA</span>
           </button>
         )}
       </div>
