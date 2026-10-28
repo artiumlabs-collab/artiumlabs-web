@@ -3,139 +3,195 @@
 @tailwind utilities;
 
 :root {
-  --bg-obsidian: #050507;
-  --glass-surface: rgba(255, 255, 255, 0.03);
-  --glass-Surface-hover: rgba(255, 255, 255, 0.06);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-highlight: rgba(255, 255, 255, 0.18);
-  --accent-gold: #f59e0b;
-  --accent-champagne: #fde68a;
-  --accent-emerald: #10b981;
+  /* 60% Dominante: Obsidiana de Galería y Blanco Marfil */
+  --artium-black: #05060a;
+  --artium-ivory: #fafafc;
+
+  /* 30% Secundario: Azul Eléctrico Atmosférico */
+  --artium-electric-blue: #0055ff;
+  --artium-cobalt-glow: rgba(0, 85, 255, 0.28);
+
+  /* 10% Acento Rebelde: Naranja Vibrante, Amarillo Solar y Verde Eléctrico */
+  --artium-orange: #ff5500;
+  --artium-yellow: #ffd000;
+  --artium-electric-green: #00ff66;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--bg-obsidian);
-  color: #f4f4f5;
+  background-color: var(--artium-black);
+  color: var(--artium-ivory);
+  font-family: var(--font-manrope), sans-serif;
 }
 
-body {
-  background-color: var(--bg-obsidian);
-  color: #f4f4f5;
-  overflow-x: hidden;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+/* Triada Tipográfica Museo + Laboratorio */
+.font-serif-museum {
+  font-family: var(--font-playfair), Georgia, serif;
 }
 
-/* Superficie de Cristal VisionOS / LuxuryOS */
-.luxury-glass {
+.font-neo-display {
+  font-family: var(--font-orbitron), sans-serif;
+}
+
+.font-mono-tech {
+  font-family: var(--font-space-mono), monospace;
+}
+
+/* Textura Táctil de Grano Analógico (website.neo Noise Overlay) */
+.noise-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+/* Cristal Curatorial que refracta el Azul Eléctrico y las Obras de Fondo */
+.gallery-glass {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.055) 0%,
-    rgba(255, 255, 255, 0.018) 100%
+    rgba(10, 15, 30, 0.62) 0%,
+    rgba(5, 6, 10, 0.78) 100%
   );
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
-    0 24px 60px -15px rgba(0, 0, 0, 0.8);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    0 30px 70px -15px rgba(0, 0, 0, 0.85),
+    0 0 50px -20px rgba(0, 85, 255, 0.25);
 }
 
-.luxury-glass-interactive {
+.gallery-card-glass {
   background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.045) 0%,
-    rgba(255, 255, 255, 0.012) 100%
+    160deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(0, 85, 255, 0.04) 50%,
+    rgba(5, 6, 10, 0.85) 100%
   );
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
-    0 18px 40px -15px rgba(0, 0, 0, 0.7);
-  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.luxury-glass-interactive:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.025) 100%
-  );
-  border-color: rgba(251, 191, 36, 0.32);
-  transform: translateY(-3px);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-    0 28px 65px -12px rgba(245, 158, 11, 0.14);
-}
-
-/* Cápsula Flotante tipo Apple Vision Pro */
-.spatial-dock {
-  background: rgba(10, 10, 14, 0.68);
-  backdrop-filter: blur(32px) saturate(200%);
-  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.15),
-    0 20px 50px rgba(0, 0, 0, 0.75);
+    0 24px 48px -12px rgba(0, 0, 0, 0.8);
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Botón Uiverse.io Liquid Gold */
-.uiverse-cta {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%);
-  color: #050507;
+.gallery-card-glass:hover {
+  border-color: rgba(255, 85, 0, 0.5);
+  transform: translateY(-6px);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.6),
-    0 10px 30px -5px rgba(245, 158, 11, 0.45);
+    inset 0 1px 0 0 rgba(255, 208, 0, 0.35),
+    0 32px 64px -12px rgba(0, 85, 255, 0.28),
+    0 0 35px -8px rgba(255, 85, 0, 0.25);
+}
+
+/* Cápsula Flotante de Navegación con Refracción Azul Eléctrico */
+.neo-dock {
+  background: rgba(6, 8, 16, 0.72);
+  backdrop-filter: blur(30px) saturate(200%);
+  -webkit-backdrop-filter: blur(30px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    0 20px 50px rgba(0, 0, 0, 0.8),
+    0 0 30px rgba(0, 85, 255, 0.18);
+}
+
+/* Botón Rebelde Naranja -> Amarillo Solar (10% Acento) */
+.artium-cta-flame {
+  background: linear-gradient(135deg, #ff5500 0%, #ff8800 55%, #ffd000 100%);
+  color: #05060a;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    0 12px 35px -6px rgba(255, 85, 0, 0.55);
   transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.uiverse-cta:hover {
-  transform: translateY(-2px) scale(1.015);
+.artium-cta-flame:hover {
+  transform: translateY(-2px) scale(1.02);
   box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.8),
-    0 16px 40px -4px rgba(245, 158, 11, 0.65);
+    inset 0 1px 2px rgba(255, 255, 255, 0.85),
+    0 18px 45px -4px rgba(255, 208, 0, 0.65);
 }
 
-/* Animación de Orbes Espaciales */
+/* Animaciones del Matraz Alquímico Mixelab (Ondas y Burbujas Ascendentes) */
+@keyframes liquidWave {
+  0% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-18px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes bubbleRise {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-55px) scale(1.25);
+    opacity: 0;
+  }
+}
+
 @keyframes floatSlow {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(25px, -20px, 0) scale(1.06);
+    transform: translate3d(30px, -25px, 0) scale(1.08);
   }
 }
 
-.animate-orb {
-  animation: floatSlow 14s ease-in-out infinite;
+.wave-motion {
+  animation: liquidWave 4s ease-in-out infinite;
 }
 
-/* Sliders minimalistas estilo instrumento de precisión */
-input[type="range"].spatial-slider {
+.bubble-1 {
+  animation: bubbleRise 2.8s ease-in infinite;
+}
+.bubble-2 {
+  animation: bubbleRise 3.4s ease-in infinite 0.7s;
+}
+.bubble-3 {
+  animation: bubbleRise 2.5s ease-in infinite 1.3s;
+}
+.bubble-4 {
+  animation: bubbleRise 3.1s ease-in infinite 1.9s;
+}
+
+.orb-float {
+  animation: floatSlow 15s ease-in-out infinite;
+}
+
+/* Sliders de Precisión con Acento Naranja/Amarillo */
+input[type="range"].artium-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(90deg, rgba(0, 85, 255, 0.5), rgba(255, 85, 0, 0.7));
   outline: none;
 }
 
-input[type="range"].spatial-slider::-webkit-slider-thumb {
+input[type="range"].artium-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 999px;
-  background: #fbbf24;
-  border: 2px solid #050507;
-  box-shadow: 0 0 14px rgba(251, 191, 36, 0.8);
+  background: #ffd000;
+  border: 2px solid #05060a;
+  box-shadow: 0 0 16px rgba(255, 85, 0, 0.95);
   cursor: pointer;
   transition: transform 0.2s ease;
 }
 
-input[type="range"].spatial-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
+input[type="range"].artium-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.22);
 }
