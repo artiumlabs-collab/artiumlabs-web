@@ -1,13 +1,36 @@
-// src/utils/supabase/client.ts
-import { createBrowserClient } from '@supabase/ssr';
+// src/utils/supabase/storage-cleanup.ts
+import { createClient } from '@/utils/supabase/client';
 
-export function createClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+export type PublicStorageBucket = 'artworks-media' | 'avatars' | 'awards';
 
-  if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error('Faltan NEXT_PUBLIC_SUPABASE_URL o NEXT_PUBLIC_SUPABASE_ANON_KEY en .env.local');
-  }
+/**
+ * Extrae la ruta interna del archivo a partir de una URL pública de Supabase Storage.
+ * Ejemplo: https://.../storage/v1/object/public/artworks-media/user123/obra.webp -> "user123/obra.webp"
+ */
+export function getFilePathFromUrl(
+  publicUrl: string | null | undefined,
+  bucketName: PublicStorageBucket
+): string | null {
+  if (!publicUrl) return null;
+  const marker = `/storage/v1/object/public/${bucketName}/`;
+  const index = publicUrl.indexOf(marker);
+  if (index === -1) return null;
 
-  return createBrowserClient(supabaseUrl, supabaseAnonKey);
+  const extractedPath = publicUrl.substring(index + marker.length).split('?')[0];
+  return extractedPath ? decodeURIComponent(extractedPath) : null;
+}
+
+/**
+ * Elimina un archivo antiguo en Supabase Storage antes de subir su reemplazo.
+ */
+export async function removeOldFileFromStorage(
+  oldPublicUrl: string | null | undefined,
+  bucketName: PublicStorageBucket
+): Promise<boolean> {
+  const filePath = getFilePathFromUrl(oldPublicUrl, bucketName);
+  if (!filePath) return false;
+
+  const supabase = createClient();
+  const { error } = await supabase.storage.from(bucketName).remove([filePath]);
+  return !error;
 }
