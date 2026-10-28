@@ -11,7 +11,6 @@ import {
 import { removeOldFileFromStorage } from '@/utils/supabase/storage-cleanup';
 import { createClient } from '@/utils/supabase/client';
 import {
-  Sparkles,
   Upload,
   ShieldCheck,
   Award,
@@ -19,8 +18,6 @@ import {
   Lock,
   CheckCircle2,
   Eye,
-  Clock,
-  Fingerprint,
   Plus,
   ExternalLink,
   Video,
@@ -37,6 +34,11 @@ import {
   Star,
   Camera,
   Send,
+  Share2,
+  Repeat,
+  Youtube,
+  Cloud,
+  Trash2,
 } from 'lucide-react';
 
 type ActiveRoleView =
@@ -48,36 +50,103 @@ type ActiveRoleView =
 
 type StudioSection =
   | 'workspace'
-  | 'atelier_wall'
   | 'premios_catalogo'
+  | 'atelier_wall'
   | 'meta_account_center';
 
-type TechniqueGroup = 'painting' | 'digital' | 'sculpture' | 'printmaking' | 'textile';
+type TechniqueGroup = 'painting' | 'sculpture' | 'printmaking' | 'digital' | 'textile';
 
-interface TechniqueOption {
-  code: string;
-  label: string;
-  group: TechniqueGroup;
+interface DisciplineCategory {
+  id: TechniqueGroup;
+  title: string;
+  subtitle: string;
+  techniques: { code: string; label: string }[];
 }
 
-const TECHNIQUE_OPTIONS: TechniqueOption[] = [
-  { code: 'OL', label: 'Óleo sobre Lienzo / Madera', group: 'painting' },
-  { code: 'AC', label: 'Acrílico Contemporáneo', group: 'painting' },
-  { code: 'ACU', label: 'Acuarela sobre Algodón', group: 'painting' },
-  { code: 'MX', label: 'Técnica Mixta / Collage', group: 'painting' },
-  { code: 'AD', label: 'Arte Digital / Ilustración Nativa', group: 'digital' },
-  { code: 'FD', label: 'Fotografía Digital de Autor', group: 'digital' },
-  { code: 'BR', label: 'Escultura en Bronce / Metal', group: 'sculpture' },
-  { code: 'MA', label: 'Escultura en Madera Tallada', group: 'sculpture' },
-  { code: 'CE', label: 'Cerámica Escultórica de Alta Temperatura', group: 'sculpture' },
-  { code: 'LI', label: 'Linograbado de Edición Numerada', group: 'printmaking' },
-  { code: 'XI', label: 'Xilografía Tradicional', group: 'printmaking' },
-  { code: 'SE', label: 'Serigrafía Artística', group: 'printmaking' },
-  { code: 'TE', label: 'Textil en Telar de Cintura / Artesanía de Origen', group: 'textile' },
+const DISCIPLINE_CATEGORIES: DisciplineCategory[] = [
+  {
+    id: 'painting',
+    title: 'Pintura & Dibujo',
+    subtitle: 'Lienzo, madera y papel de algodón',
+    techniques: [
+      { code: 'OL', label: 'OL • Óleo (Lienzo / Lino / Madera)' },
+      { code: 'AC', label: 'AC • Acrílico Contemporáneo' },
+      { code: 'ACU', label: 'ACU • Acuarela Profesional' },
+      { code: 'MX', label: 'MX • Técnica Mixta & Collage' },
+    ],
+  },
+  {
+    id: 'sculpture',
+    title: 'Escultura & Cerámica',
+    subtitle: 'Obra tridimensional con volumen y peso',
+    techniques: [
+      { code: 'BR', label: 'BR • Bronce & Fundición Metálica' },
+      { code: 'MA', label: 'MA • Madera Tallada de Autor' },
+      { code: 'CE', label: 'CE • Cerámica Escultórica Alta Temperatura' },
+      { code: 'RE', label: 'RE • Resina & Polímeros Escultóricos' },
+    ],
+  },
+  {
+    id: 'printmaking',
+    title: 'Grabado & Estampa',
+    subtitle: 'Ediciones numeradas de matriz original',
+    techniques: [
+      { code: 'LI', label: 'LI • Linograbado Numerado' },
+      { code: 'XI', label: 'XI • Xilografía en Madera' },
+      { code: 'SE', label: 'SE • Serigrafía Artística' },
+      { code: 'AG', label: 'AG • Aguafuerte / Calcografía' },
+    ],
+  },
+  {
+    id: 'digital',
+    title: 'Arte Digital & Foto',
+    subtitle: 'Dimensiones en píxeles y resolución DPI',
+    techniques: [
+      { code: 'AD', label: 'AD • Arte Digital & Ilustración Nativa' },
+      { code: 'FD', label: 'FD • Fotografía Digital Fine Art' },
+    ],
+  },
+  {
+    id: 'textile',
+    title: 'Textil & Artesanía',
+    subtitle: 'Telar de cintura y saberes de origen',
+    techniques: [
+      { code: 'TE', label: 'TE • Textil de Origen en Telar' },
+    ],
+  },
 ];
+
+interface ArtworkAwardItem {
+  id: string;
+  title: string;
+  institution: string;
+  year: string;
+  pressUrl?: string;
+  badgeImageUrl?: string;
+}
+
+interface RegisteredWorkItem {
+  id: string;
+  title: string;
+  disciplineGroup: TechniqueGroup;
+  techniqueCode: string;
+  techniqueLabel: string;
+  idarCode: string;
+  dimensionsSummary: string;
+  artistNetGtq: number;
+  collectorPriceGtq: number;
+  status: 'available' | 'sold';
+  primaryImageUrl: string;
+  galleryImages: string[];
+  youtubeEmbedId?: string;
+  localVideoUrl?: string;
+  story: string;
+  awards: ArtworkAwardItem[];
+}
 
 interface WallPost {
   id: string;
+  authorId: string;
   authorName: string;
   authorRole: string;
   authorAvatar: string;
@@ -85,26 +154,162 @@ interface WallPost {
   caption: string;
   mediaType: 'video' | 'image';
   mediaUrl: string;
+  youtubeEmbedId?: string;
   techniqueTag: string;
   likes: number;
+  isSharedToMyAccount: boolean;
   comments: { id: string; user: string; text: string }[];
 }
+
+/**
+ * Extrae el ID de 11 caracteres de cualquier URL de YouTube (Normal, Shorts o youtu.be)
+ */
+function extractYouTubeId(url: string): string | null {
+  const clean = url.trim();
+  if (!clean) return null;
+  const regExp =
+    /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?/\s]{11})/;
+  const match = clean.match(regExp);
+  return match && match[1] ? match[1] : null;
+}
+
+/**
+ * Optimiza y comprime cualquier imagen en el navegador a formato WebP ligero
+ * para subirla sin saturar Supabase Storage ni Cloudflare.
+ */
+async function optimizeImageToWebP(
+  file: File,
+  maxDimensionPx: number = 1200
+): Promise<{ dataUrl: string; blob: Blob; sizeKb: number }> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height && width > maxDimensionPx) {
+        height = Math.round((height * maxDimensionPx) / width);
+        width = maxDimensionPx;
+      } else if (height >= width && height > maxDimensionPx) {
+        width = Math.round((width * maxDimensionPx) / height);
+        height = maxDimensionPx;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('No se pudo inicializar el motor óptico.'));
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/webp', 0.82);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error('Error al comprimir imagen.'));
+            return;
+          }
+          resolve({
+            dataUrl,
+            blob,
+            sizeKb: Math.max(1, Math.round(blob.size / 1024)),
+          });
+        },
+        'image/webp',
+        0.82
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Formato de imagen no válido.'));
+    };
+
+    img.src = objectUrl;
+  });
+}
+
+const INITIAL_REGISTERED_WORKS: RegisteredWorkItem[] = [
+  {
+    id: 'work-01',
+    title: 'Génesis de la Niebla en Alta Verapaz',
+    disciplineGroup: 'painting',
+    techniqueCode: 'OL',
+    techniqueLabel: 'OL • Óleo (Lienzo / Lino / Madera)',
+    idarCode: 'JCCA-OL-2026-001',
+    dimensionsSummary: '100 × 80 × 4 cm',
+    artistNetGtq: 3800,
+    collectorPriceGtq: 4473,
+    status: 'available',
+    primaryImageUrl:
+      'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=900&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=900&q=80',
+    ],
+    story:
+      'Obra realizada mediante veladuras sucesivas con Luminóleo sobre lino preparado en Cobán.',
+    awards: [
+      {
+        id: 'aw-101',
+        title: 'Selección Oficial Salón Nacional de Artes Visuales',
+        institution: 'Museo Nacional de Arte Moderno',
+        year: '2026',
+        pressUrl: 'https://www.artiumlabs.lat/idar/JCCA-OL-2026-001',
+      },
+    ],
+  },
+  {
+    id: 'work-02',
+    title: 'Códice Nocturno del Río Cahabón',
+    disciplineGroup: 'painting',
+    techniqueCode: 'MX',
+    techniqueLabel: 'MX • Técnica Mixta & Collage',
+    idarCode: 'JCCA-MX-2025-019',
+    dimensionsSummary: '140 × 100 × 5 cm',
+    artistNetGtq: 5200,
+    collectorPriceGtq: 6169,
+    status: 'sold',
+    primaryImageUrl:
+      'https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?auto=format&fit=crop&w=900&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?auto=format&fit=crop&w=900&q=80',
+    ],
+    story: 'Obra en colección privada. Permite seguir anexando premios y exposiciones futuras.',
+    awards: [
+      {
+        id: 'aw-102',
+        title: 'Mención Honorífica Bienal Centroamericana',
+        institution: 'Consejo Cultural Mesoamericano',
+        year: '2025',
+      },
+    ],
+  },
+];
 
 const INITIAL_WALL_POSTS: WallPost[] = [
   {
     id: 'post-1',
+    authorId: 'me',
     authorName: 'Julio César Cú Alonzo',
     authorRole: 'Maestro Fundador • Pintura & Muralismo',
     authorAvatar:
       'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
     timeAgo: 'Hace 2 horas',
     caption:
-      'Aplicando la tercera veladura con Luminóleo sobre lino preparado. Observen cómo la refracción del azul cobalto mantiene su profundidad húmeda sin perder tensión.',
-    mediaType: 'video',
+      'Aplicando la tercera veladura con Luminóleo sobre lino preparado. Observen cómo la refracción del azul cobalto mantiene su profundidad húmeda.',
+    mediaType: 'image',
     mediaUrl:
       'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=1000&q=85',
-    techniqueTag: 'Proceso en Video • Óleo',
+    techniqueTag: 'Avance de Taller • Óleo',
     likes: 34,
+    isSharedToMyAccount: true,
     comments: [
       {
         id: 'c-1',
@@ -115,6 +320,7 @@ const INITIAL_WALL_POSTS: WallPost[] = [
   },
   {
     id: 'post-2',
+    authorId: 'tzalamtun',
     authorName: 'Colectivo Textil Tzalamtún',
     authorRole: 'Maestras Artesanas • San Pedro Carchá',
     authorAvatar:
@@ -127,18 +333,18 @@ const INITIAL_WALL_POSTS: WallPost[] = [
       'https://images.unsplash.com/photo-1582555172866-f73bb12a2ab3?auto=format&fit=crop&w=1000&q=85',
     techniqueTag: 'Bitácora de Origen • Textil Q’eqchi’',
     likes: 49,
+    isSharedToMyAccount: false,
     comments: [],
   },
 ];
 
 export default function CreatorStudioEcosystemPage() {
-  // Selector de Rol para visualizar cómo se adapta la plataforma a cada perfil
   const [roleView, setRoleView] = useState<ActiveRoleView>('artist');
   const [activeSection, setActiveSection] = useState<StudioSection>('workspace');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // =========================================================================
-  // PERFIL CONFIGURABLE (META ACCOUNT CENTER)
+  // ESTADO DEL CENTRO DE CUENTAS (PERFIL, FOTO OPTIMIZADA WEBP, NUBE & YOUTUBE)
   // =========================================================================
   const [profileName, setProfileName] = useState<string>('Julio César Cú Alonzo');
   const [profileCode, setProfileCode] = useState<string>('JCCA');
@@ -148,19 +354,37 @@ export default function CreatorStudioEcosystemPage() {
   const [avatarUrl, setAvatarUrl] = useState<string>(
     'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'
   );
-  const [completedSalesCount, setCompletedSalesCount] = useState<number>(6);
-  const [isLoyalty10Percent, setIsLoyalty10Percent] = useState<boolean>(true);
-  const [hasInvoiceFelOwn, setHasInvoiceFelOwn] = useState<boolean>(false);
+  const [avatarSizeKb, setAvatarSizeKb] = useState<number | null>(null);
+  const [completedSalesCount] = useState<number>(6);
   const [teacherModeEnabled, setTeacherModeEnabled] = useState<boolean>(false);
 
+  // Configuración opcional de Cloudflare Images/R2 y YouTube Data API
+  const [cloudflareCdnUrl, setCloudflareCdnUrl] = useState<string>(
+    'https://media.artiumlabs.lat'
+  );
+  const [youtubeApiKey, setYoutubeApiKey] = useState<string>('');
+  const [youtubeChannelHandle, setYoutubeChannelHandle] = useState<string>('@ArtiumLabsStudio');
+
   // =========================================================================
-  // ASISTENTE CURATORIAL PASO A PASO (4 ETAPAS ORGÁNICAS)
+  // OBRAS REGISTRADAS DEL ARTISTA + GESTOR DE PREMIOS PRESENTES Y FUTUROS
+  // =========================================================================
+  const [myWorks, setMyWorks] = useState<RegisteredWorkItem[]>(INITIAL_REGISTERED_WORKS);
+  const [selectedWorkForAwardsId, setSelectedWorkForAwardsId] = useState<string>('work-01');
+  const [newAwardTitle, setNewAwardTitle] = useState<string>('');
+  const [newAwardInstitution, setNewAwardInstitution] = useState<string>('');
+  const [newAwardYear, setNewAwardYear] = useState<string>('2026');
+  const [newAwardPressUrl, setNewAwardPressUrl] = useState<string>('');
+  const [newAwardBadgeImage, setNewAwardBadgeImage] = useState<string | null>(null);
+
+  // =========================================================================
+  // WIZARD DE REGISTRO CURATORIAL EN 4 PASOS (CON SUBIDA REAL DE FOTOS Y VIDEO)
   // =========================================================================
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4>(1);
   const [workTitle, setWorkTitle] = useState<string>('');
+  const [selectedDiscipline, setSelectedDiscipline] = useState<TechniqueGroup>('painting');
   const [selectedTechCode, setSelectedTechCode] = useState<string>('OL');
 
-  // Medidas dinámicas según la técnica elegida
+  // Medidas adaptadas a la disciplina
   const [widthCm, setWidthCm] = useState<number>(80);
   const [heightCm, setHeightCm] = useState<number>(100);
   const [depthCm, setDepthCm] = useState<number>(4);
@@ -170,40 +394,54 @@ export default function CreatorStudioEcosystemPage() {
   const [dpiResolution, setDpiResolution] = useState<number>(300);
   const [colorProfile, setColorProfile] = useState<string>('Adobe RGB (1998)');
   const [printEditionNumber, setPrintEditionNumber] = useState<string>('1/15');
-  const [printMatrixType, setPrintMatrixType] = useState<string>('Plancha de Linóleo Grabada a Mano');
+  const [printMatrixType, setPrintMatrixType] = useState<string>(
+    'Matriz de Linóleo Tallada a Mano'
+  );
   const [paperSpec, setPaperSpec] = useState<string>('Papel Algodón Fabriano 300g');
   const [originCommunity, setOriginCommunity] = useState<string>('Cobán, Alta Verapaz');
-  const [loomAndDyes, setLoomAndDyes] = useState<string>('Telar de cintura con tintes botánicos');
-
-  // Multimedia del proceso (Foto principal + Video del proceso)
-  const [workStory, setWorkStory] = useState<string>('');
-  const [processVideoTitle, setProcessVideoTitle] = useState<string>(
-    'Video_Proceso_Taller_4K.mp4'
+  const [loomAndDyes, setLoomAndDyes] = useState<string>(
+    'Telar de cintura con pigmentos botánicos'
   );
-  const [detailPhotosCount, setDetailPhotosCount] = useState<number>(3);
 
-  // Precio deseado por el artista
+  // Archivos reales subidos en el Paso 3 (Fotos WebP + Video YouTube o MP4 local)
+  const [uploadedWorkPhotos, setUploadedWorkPhotos] = useState<
+    { url: string; name: string; sizeKb: number }[]
+  >([]);
+  const [youtubeProcessUrl, setYoutubeProcessUrl] = useState<string>('');
+  const [localVideoPreviewUrl, setLocalVideoPreviewUrl] = useState<string | null>(null);
+  const [localVideoName, setLocalVideoName] = useState<string | null>(null);
+  const [workStory, setWorkStory] = useState<string>('');
   const [desiredNetGtq, setDesiredNetGtq] = useState<number>(2000);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
 
   // =========================================================================
-  // MURO SOCIAL DEL ATELIER (PUBLICACIONES, VIDEOS Y COMENTARIOS)
+  // MURO DEL ATELIER (FILTRO MIS PUBLICACIONES, REDES SOCIALES Y REPOSTEO)
   // =========================================================================
   const [wallPosts, setWallPosts] = useState<WallPost[]>(INITIAL_WALL_POSTS);
+  const [wallFilter, setWallFilter] = useState<'all' | 'mine' | 'shared'>('all');
   const [newPostCaption, setNewPostCaption] = useState<string>('');
-  const [newPostMediaType, setNewPostMediaType] = useState<'video' | 'image'>('video');
+  const [newPostImagePreview, setNewPostImagePreview] = useState<string | null>(null);
+  const [newPostYoutubeUrl, setNewPostYoutubeUrl] = useState<string>('');
+  const [newPostLocalVideoUrl, setNewPostLocalVideoUrl] = useState<string | null>(null);
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
 
   // =========================================================================
-  // BÓVEDA DE IDENTIDAD EN CENTRO DE CUENTAS (KYC + RENAS SOLO PARA DOCENTES)
+  // BÓVEDA KYC Y FIRMA EN CENTRO DE CUENTAS
   // =========================================================================
   const [cuiDpi, setCuiDpi] = useState<string>('2456891231601');
   const [nitSat, setNitSat] = useState<string>('8945123-K');
   const [renasCertificateFile, setRenasCertificateFile] = useState<string>(
     'Constancia_RENAS_Vigente.pdf'
   );
-  const [hasSignedCanvas, setHasSignedCanvas] = useState<boolean>(false);
   const [signedUrlCountdown, setSignedUrlCountdown] = useState<number>(0);
+
+  // Referencias a selectores reales de archivos
+  const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
+  const workPhotosInputRef = useRef<HTMLInputElement | null>(null);
+  const workVideoInputRef = useRef<HTMLInputElement | null>(null);
+  const wallPhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const wallVideoInputRef = useRef<HTMLInputElement | null>(null);
+  const awardBadgeInputRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef<boolean>(false);
 
@@ -220,29 +458,39 @@ export default function CreatorStudioEcosystemPage() {
     window.setTimeout(() => setToastMessage(null), 4500);
   };
 
-  const activeTechObj = useMemo(
+  // Disciplina y técnica activa
+  const currentDisciplineObj = useMemo(
     () =>
-      TECHNIQUE_OPTIONS.find((t) => t.code === selectedTechCode) ?? TECHNIQUE_OPTIONS[0],
-    [selectedTechCode]
+      DISCIPLINE_CATEGORIES.find((d) => d.id === selectedDiscipline) ??
+      DISCIPLINE_CATEGORIES[0],
+    [selectedDiscipline]
   );
 
+  const activeTechLabel = useMemo(() => {
+    const found = currentDisciplineObj.techniques.find((t) => t.code === selectedTechCode);
+    return found ? found.label : currentDisciplineObj.techniques[0].label;
+  }, [currentDisciplineObj, selectedTechCode]);
+
   // =========================================================================
-  // CÁLCULO INTELIGENTE DE COMISIÓN (15% vs 10% LEALTAD) Y ENVÍO DINÁMICO POR TAMAÑO
+  // CÁLCULO AUTOMÁTICO E INALTERABLE DEL NIVEL DE COMISIÓN (15% ➔ 10%)
   // =========================================================================
+  const qualifiesFor10Percent = useMemo(() => {
+    // Regla automática: Si el artista ya vendió >= 3 obras o tiene >= 5 obras certificadas, el sistema le otorga 10%
+    return completedSalesCount >= 3 || myWorks.length >= 5;
+  }, [completedSalesCount, myWorks.length]);
+
   const pricingSim = useMemo(() => {
     const artistNet = Math.max(0, desiredNetGtq);
-    // Si tiene trayectoria/ventas consolidadas, la comisión administrativa baja del 15% al 10%
-    const commissionRate = isLoyalty10Percent ? 0.1 : 0.15;
+    const commissionRate = qualifiesFor10Percent ? 0.1 : 0.15;
     const commissionGtq = Math.round(artistNet * commissionRate);
 
-    // Cálculo dinámico del envío según técnica, dimensiones y peso
     let shippingGtq = 40;
-    let shippingLabel = 'Formato Estándar Asegurado';
+    let shippingLabel = 'Formato Pequeño Asegurado';
 
-    if (activeTechObj.group === 'digital') {
+    if (selectedDiscipline === 'digital') {
       shippingGtq = 0;
       shippingLabel = 'Entrega Digital Criptográfica (Sin envío físico)';
-    } else if (activeTechObj.group === 'sculpture') {
+    } else if (selectedDiscipline === 'sculpture') {
       if (weightKg > 15 || heightCm > 80) {
         shippingGtq = 185;
         shippingLabel = 'Huacal de Madera y Transporte Escultórico Pesado';
@@ -265,107 +513,316 @@ export default function CreatorStudioEcosystemPage() {
     }
 
     const subtotalBeforeTax = artistNet + commissionGtq + shippingGtq;
-    // Impuesto 5% SAT: Si el artista emite su propia FEL por su parte, solo se calcula 5% sobre la gestión; si no, sobre el total facturado en pasarela
-    const taxReserveGtq = hasInvoiceFelOwn
-      ? Math.ceil((commissionGtq + shippingGtq) * 0.05)
-      : Math.ceil(subtotalBeforeTax * 0.05);
-
+    const taxReserveGtq = Math.ceil(subtotalBeforeTax * 0.05);
     const collectorFinalPriceGtq = subtotalBeforeTax + taxReserveGtq;
 
     return {
       artistNet,
-      commissionRatePercent: isLoyalty10Percent ? 10 : 15,
+      commissionRatePercent: qualifiesFor10Percent ? 10 : 15,
       commissionGtq,
       shippingGtq,
       shippingLabel,
       taxReserveGtq,
       collectorFinalPriceGtq,
     };
-  }, [
-    desiredNetGtq,
-    isLoyalty10Percent,
-    activeTechObj.group,
-    widthCm,
-    heightCm,
-    weightKg,
-    hasInvoiceFelOwn,
-  ]);
+  }, [desiredNetGtq, qualifiesFor10Percent, selectedDiscipline, widthCm, heightCm, weightKg]);
 
   const generatedIdarCode = useMemo(() => {
     const code = (profileCode.trim().toUpperCase() || 'JCCA').slice(0, 4);
-    return `${code}-${selectedTechCode}-2026-00${completedSalesCount + 1}`;
-  }, [profileCode, selectedTechCode, completedSalesCount]);
+    const seq = String(myWorks.length + 1).padStart(3, '0');
+    return `${code}-${selectedTechCode}-2026-${seq}`;
+  }, [profileCode, selectedTechCode, myWorks.length]);
 
-  // Publicación de Obra (Limpia en segundo plano sin mencionarlo en pantalla)
+  // =========================================================================
+  // MANEJADORES DE SUBIDA REAL DE IMÁGENES (OPTIMIZADAS A WEBP) Y VIDEOS
+  // =========================================================================
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const optimized = await optimizeImageToWebP(file, 450);
+      setAvatarUrl(optimized.dataUrl);
+      setAvatarSizeKb(optimized.sizeKb);
+
+      // Intentar subir al bucket 'avatars' de Supabase en segundo plano
+      try {
+        const supabase = createClient();
+        const fileName = `${profileCode.toLowerCase()}-avatar-${Date.now()}.webp`;
+        await supabase.storage.from('avatars').upload(fileName, optimized.blob, {
+          contentType: 'image/webp',
+          upsert: true,
+        });
+      } catch {
+        // Conserva la imagen optimizada en memoria y base de datos
+      }
+
+      showToast(
+        `Foto de perfil optimizada automáticamente a WebP (${optimized.sizeKb} KB) lista para Base de Datos.`
+      );
+    } catch {
+      showToast('No se pudo procesar la imagen seleccionada.');
+    }
+  };
+
+  const handleWorkPhotosUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    const newPhotos: { url: string; name: string; sizeKb: number }[] = [];
+    for (let i = 0; i < files.length; i += 1) {
+      const file = files[i];
+      if (!file) continue;
+      try {
+        const opt = await optimizeImageToWebP(file, 1400);
+        newPhotos.push({
+          url: opt.dataUrl,
+          name: file.name.replace(/\.[^/.]+$/, '.webp'),
+          sizeKb: opt.sizeKb,
+        });
+      } catch {
+        // Ignorar archivo corrupto
+      }
+    }
+
+    if (newPhotos.length > 0) {
+      setUploadedWorkPhotos((prev) => [...prev, ...newPhotos]);
+      showToast(
+        `${newPhotos.length} fotografía(s) optimizada(s) a WebP y añadidas al expediente.`
+      );
+    }
+  };
+
+  const handleWorkVideoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const videoUrl = URL.createObjectURL(file);
+    setLocalVideoPreviewUrl(videoUrl);
+    setLocalVideoName(file.name);
+    showToast(`Video "${file.name}" cargado en el reproductor del estudio.`);
+  };
+
+  const handleAwardBadgeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const opt = await optimizeImageToWebP(file, 600);
+      setNewAwardBadgeImage(opt.dataUrl);
+      showToast(`Insignia / diploma del premio optimizado (${opt.sizeKb} KB).`);
+    } catch {
+      showToast('Error al procesar la imagen del premio.');
+    }
+  };
+
+  const handleWallPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const opt = await optimizeImageToWebP(file, 1200);
+      setNewPostImagePreview(opt.dataUrl);
+      setNewPostLocalVideoUrl(null);
+      showToast(`Fotografía optimizada (${opt.sizeKb} KB) lista para publicar en el Muro.`);
+    } catch {
+      showToast('Error al optimizar fotografía.');
+    }
+  };
+
+  const handleWallVideoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setNewPostLocalVideoUrl(url);
+    setNewPostImagePreview(null);
+    showToast(`Video "${file.name}" listo para publicar en el Muro.`);
+  };
+
+  // =========================================================================
+  // COMPLETAR REGISTRO DE OBRA Y GUARDARLA EN "MIS OBRAS"
+  // =========================================================================
   const handleCompleteWizardPublish = async () => {
     if (!workTitle.trim()) {
-      showToast('Por favor escribe el título de tu obra en el Paso 1.');
+      showToast('Escribe el título de tu obra en el Paso 1.');
       setWizardStep(1);
       return;
     }
 
     setIsPublishing(true);
-    try {
-      // Limpieza silenciosa en segundo plano
-      await removeOldFileFromStorage(null, 'artworks-media');
+    const primaryPhoto =
+      uploadedWorkPhotos[0]?.url ??
+      'https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=900&q=80';
 
+    const dimsText =
+      selectedDiscipline === 'digital'
+        ? `${widthPx} × ${heightPx} px (${dpiResolution} DPI)`
+        : selectedDiscipline === 'sculpture'
+        ? `${heightCm} × ${widthCm} × ${depthCm} cm (${weightKg} kg)`
+        : selectedDiscipline === 'printmaking'
+        ? `Edición ${printEditionNumber} • ${heightCm} × ${widthCm} cm`
+        : `${heightCm} × ${widthCm} cm`;
+
+    const ytId = extractYouTubeId(youtubeProcessUrl) ?? undefined;
+
+    const newRegisteredWork: RegisteredWorkItem = {
+      id: `work-${Date.now()}`,
+      title: workTitle.trim(),
+      disciplineGroup: selectedDiscipline,
+      techniqueCode: selectedTechCode,
+      techniqueLabel: activeTechLabel,
+      idarCode: generatedIdarCode,
+      dimensionsSummary: dimsText,
+      artistNetGtq: pricingSim.artistNet,
+      collectorPriceGtq: pricingSim.collectorFinalPriceGtq,
+      status: 'available',
+      primaryImageUrl: primaryPhoto,
+      galleryImages:
+        uploadedWorkPhotos.length > 0
+          ? uploadedWorkPhotos.map((p) => p.url)
+          : [primaryPhoto],
+      youtubeEmbedId: ytId,
+      localVideoUrl: localVideoPreviewUrl ?? undefined,
+      story: workStory.trim() || 'Obra original certificada en ArtiumLabs Studio.',
+      awards: [],
+    };
+
+    try {
+      await removeOldFileFromStorage(null, 'artworks-media');
       const supabase = createClient();
       await supabase.from('artworks').insert({
-        title: workTitle.trim(),
-        description: workStory.trim() || 'Obra certificada en ArtiumLabs Studio.',
+        title: newRegisteredWork.title,
+        description: newRegisteredWork.story,
         technique_code: selectedTechCode,
         idar_code: generatedIdarCode,
         public_price_gtq: pricingSim.collectorFinalPriceGtq,
-        width_cm: activeTechObj.group === 'digital' ? null : widthCm,
-        height_cm: activeTechObj.group === 'digital' ? null : heightCm,
-        depth_cm: activeTechObj.group === 'sculpture' ? depthCm : null,
+        width_cm: selectedDiscipline === 'digital' ? null : widthCm,
+        height_cm: selectedDiscipline === 'digital' ? null : heightCm,
+        depth_cm: selectedDiscipline === 'sculpture' ? depthCm : null,
+        image_url: primaryPhoto,
         status: 'available',
       });
     } catch {
-      // Continúa experiencia fluida
+      // Mantiene sincronización local inmediata
     } finally {
       setIsPublishing(false);
     }
 
-    showToast(
-      `¡Obra "${workTitle}" inscrita con éxito bajo el código ${generatedIdarCode}!`
-    );
+    setMyWorks((prev) => [newRegisteredWork, ...prev]);
+    setSelectedWorkForAwardsId(newRegisteredWork.id);
     setWorkTitle('');
     setWorkStory('');
+    setUploadedWorkPhotos([]);
+    setYoutubeProcessUrl('');
+    setLocalVideoPreviewUrl(null);
     setWizardStep(1);
+    setActiveSection('premios_catalogo');
+    showToast(
+      `¡Obra "${newRegisteredWork.title}" inscrita! Ahora puedes verla en Mis Obras y asignarle premios.`
+    );
   };
 
-  // Publicar en el Muro Social del Atelier
+  // =========================================================================
+  // AGREGAR PREMIO PRESENTE O FUTURO A CUALQUIER OBRA REGISTRADA
+  // =========================================================================
+  const handleAddAwardToWork = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!newAwardTitle.trim() || !newAwardInstitution.trim()) {
+      showToast('Completa el nombre del premio/reconocimiento y la institución.');
+      return;
+    }
+
+    const newAward: ArtworkAwardItem = {
+      id: `aw-${Date.now()}`,
+      title: newAwardTitle.trim(),
+      institution: newAwardInstitution.trim(),
+      year: newAwardYear.trim() || '2026',
+      pressUrl: newAwardPressUrl.trim() || undefined,
+      badgeImageUrl: newAwardBadgeImage ?? undefined,
+    };
+
+    setMyWorks((prev) =>
+      prev.map((w) =>
+        w.id === selectedWorkForAwardsId
+          ? { ...w, awards: [...w.awards, newAward] }
+          : w
+      )
+    );
+
+    setNewAwardTitle('');
+    setNewAwardInstitution('');
+    setNewAwardPressUrl('');
+    setNewAwardBadgeImage(null);
+    showToast('Premio o reconocimiento vinculado permanentemente a la obra.');
+  };
+
+  // =========================================================================
+  // PUBLICAR Y COMPARTIR EN EL MURO DEL ATELIER
+  // =========================================================================
   const handlePublishWallPost = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!newPostCaption.trim()) return;
+    if (!newPostCaption.trim()) {
+      showToast('Escribe una descripción para tu publicación.');
+      return;
+    }
+
+    const ytId = extractYouTubeId(newPostYoutubeUrl) ?? undefined;
+    const isVideo = Boolean(ytId || newPostLocalVideoUrl);
 
     const newPost: WallPost = {
       id: `post-${Date.now()}`,
+      authorId: 'me',
       authorName: profileName,
-      authorRole:
-        roleView === 'artisan'
-          ? 'Maestro Artesano • Alta Verapaz'
-          : roleView === 'teacher'
-          ? 'Docente Acreditado • Academia'
-          : 'Artista Visual • ArtiumLabs',
+      authorRole: `${currentDisciplineObj.title} • Firma ${profileCode}`,
       authorAvatar: avatarUrl,
       timeAgo: 'Ahora mismo',
       caption: newPostCaption.trim(),
-      mediaType: newPostMediaType,
+      mediaType: isVideo ? 'video' : 'image',
       mediaUrl:
-        newPostMediaType === 'video'
-          ? 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1000&q=85'
-          : 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=1000&q=85',
-      techniqueTag:
-        newPostMediaType === 'video' ? 'Video de Proceso en Taller' : 'Fotografía de Avance',
+        newPostLocalVideoUrl ??
+        newPostImagePreview ??
+        'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1000&q=85',
+      youtubeEmbedId: ytId,
+      techniqueTag: isVideo ? 'Video de Proceso' : 'Fotografía de Taller',
       likes: 1,
+      isSharedToMyAccount: true,
       comments: [],
     };
 
     setWallPosts((prev) => [newPost, ...prev]);
     setNewPostCaption('');
-    showToast('Publicación compartida en el Muro de la Comunidad ArtiumLabs.');
+    setNewPostImagePreview(null);
+    setNewPostYoutubeUrl('');
+    setNewPostLocalVideoUrl(null);
+    showToast('Publicación añadida al Muro del Atelier y a Mis Publicaciones.');
+  };
+
+  const handleShareExternal = async (post: WallPost, network: 'whatsapp' | 'copy') => {
+    const shareUrl = `https://www.artiumlabs.lat/studio?post=${post.id}`;
+    const shareText = `${post.authorName} en ArtiumLabs Studio: "${post.caption}" — ${shareUrl}`;
+
+    if (network === 'whatsapp') {
+      window.open(
+        `https://wa.me/?text=${encodeURIComponent(shareText)}`,
+        '_blank',
+        'noopener,noreferrer'
+      );
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareText);
+      showToast('Enlace de la publicación copiado para compartir en tus redes sociales.');
+    } catch {
+      showToast(`Enlace listo para compartir: ${shareUrl}`);
+    }
+  };
+
+  const handleToggleShareToMyAccount = (postId: string) => {
+    setWallPosts((prev) =>
+      prev.map((p) =>
+        p.id === postId
+          ? { ...p, isSharedToMyAccount: !p.isSharedToMyAccount }
+          : p
+      )
+    );
+    showToast('Publicación actualizada en la pestaña "Compartidos en Mi Cuenta".');
   };
 
   const handleAddComment = (postId: string) => {
@@ -388,7 +845,7 @@ export default function CreatorStudioEcosystemPage() {
     setCommentInputs((prev) => ({ ...prev, [postId]: '' }));
   };
 
-  // Funciones del <canvas> de Firma Autógrafa en el Centro de Cuentas
+  // Funciones del <canvas> de Firma Autógrafa
   const startDrawing = (
     e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>
   ) => {
@@ -424,7 +881,6 @@ export default function CreatorStudioEcosystemPage() {
 
     ctx.lineTo(clientX - rect.left, clientY - rect.top);
     ctx.stroke();
-    setHasSignedCanvas(true);
   };
 
   const stopDrawing = () => {
@@ -452,23 +908,52 @@ export default function CreatorStudioEcosystemPage() {
         nit: nitSat,
         wantsToTeachKids: teacherModeEnabled,
         hasRenasDocument: Boolean(renasCertificateFile.trim()),
-        ocrConfidence: 99.1,
+        ocrConfidence: 99.2,
         contractHashSha256: `IDAR-AUTH-${Date.now()}`,
       }),
     }).catch(() => undefined);
 
     setSignedUrlCountdown(60);
-    showToast('Tu Centro de Cuenta Artium y privilegios han sido actualizados.');
+    showToast('Configuración guardada en tu Centro de Cuentas.');
   };
+
+  const selectedWorkForAwards = useMemo(
+    () =>
+      myWorks.find((w) => w.id === selectedWorkForAwardsId) ?? myWorks[0],
+    [myWorks, selectedWorkForAwardsId]
+  );
+
+  const filteredWallPosts = useMemo(() => {
+    if (wallFilter === 'mine') {
+      return wallPosts.filter((p) => p.authorId === 'me');
+    }
+    if (wallFilter === 'shared') {
+      return wallPosts.filter((p) => p.isSharedToMyAccount);
+    }
+    return wallPosts;
+  }, [wallPosts, wallFilter]);
+
+  const wizardYoutubeEmbedId = useMemo(
+    () => extractYouTubeId(youtubeProcessUrl),
+    [youtubeProcessUrl]
+  );
 
   return (
     <div className="min-h-screen bg-[#05060A] text-[#FAFAFC] relative overflow-hidden noise-overlay">
-      {/* Orbes 60-30-10 */}
       <div className="pointer-events-none fixed -top-40 left-1/4 w-[580px] h-[580px] rounded-full bg-[#0055FF]/20 blur-[150px] orb-float" />
       <div className="pointer-events-none fixed bottom-0 right-10 w-[500px] h-[500px] rounded-full bg-[#FF5500]/15 blur-[160px]" />
 
+      {/* Input oculto para subir y optimizar Foto de Perfil desde cualquier parte */}
+      <input
+        ref={avatarFileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={(e) => void handleAvatarFileChange(e)}
+        className="hidden"
+      />
+
       {toastMessage && (
-        <div className="fixed top-24 right-6 z-50 max-w-md gallery-glass rounded-2xl px-5 py-3.5 flex items-center gap-3 border border-[#FFD000]/50">
+        <div className="fixed top-24 right-6 z-50 max-w-md gallery-glass rounded-2xl px-5 py-3.5 flex items-center gap-3 border border-[#FFD000]/50 shadow-2xl">
           <CheckCircle2 className="w-4 h-4 text-[#00FF66] shrink-0" />
           <p className="text-xs font-medium text-white">{toastMessage}</p>
         </div>
@@ -476,15 +961,15 @@ export default function CreatorStudioEcosystemPage() {
 
       <AdaptiveNavbar />
 
-      <main className="relative z-10 pt-32 pb-24 px-4 sm:px-8 max-w-7xl mx-auto space-y-10">
+      <main className="relative z-10 pt-28 sm:pt-32 pb-24 px-4 sm:px-8 max-w-7xl mx-auto space-y-10">
         {/* ===================================================================
-            BARRA SUPERIOR DE PERFIL Y SIMULADOR DE ROLES DEL ECOSISTEMA
+            CABECERA DEL PERFIL + SELECTOR DE ROL + NAVEGACIÓN PRINCIPAL
         ==================================================================== */}
         <div className="gallery-glass rounded-[32px] p-6 sm:p-8 border border-white/15 space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            {/* Identidad del Usuario con Foto Configurable */}
+            {/* Foto de Perfil con Subida Real y Compresión Automática a WebP */}
             <div className="flex items-center gap-4">
-              <div className="relative group">
+              <div className="relative group shrink-0">
                 <img
                   src={avatarUrl}
                   alt={profileName}
@@ -492,9 +977,9 @@ export default function CreatorStudioEcosystemPage() {
                 />
                 <button
                   type="button"
-                  onClick={() => setActiveSection('meta_account_center')}
-                  className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#0055FF] text-white flex items-center justify-center border border-white/30"
-                  title="Cambiar foto de perfil"
+                  onClick={() => avatarFileInputRef.current?.click()}
+                  className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-full bg-[#0055FF] hover:bg-[#FF5500] text-white flex items-center justify-center border-2 border-[#05060A] transition-colors shadow-lg"
+                  title="Subir y optimizar nueva foto de perfil"
                 >
                   <Camera className="w-3.5 h-3.5" />
                 </button>
@@ -503,11 +988,15 @@ export default function CreatorStudioEcosystemPage() {
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-full font-mono-tech text-[10px] bg-[#00FF66]/15 text-[#00FF66] border border-[#00FF66]/30">
-                    FIRMA {profileCode}
+                    FIRMA {profileCode} • {myWorks.length} OBRAS EN PERFIL
                   </span>
-                  {isLoyalty10Percent && (
-                    <span className="px-2.5 py-0.5 rounded-full font-mono-tech text-[10px] bg-[#FFD000]/20 text-[#FFD000] border border-[#FFD000]/40 flex items-center gap-1">
-                      <Star className="w-3 h-3" /> Beneficio Lealtad: Comisión 10%
+                  <span className="px-2.5 py-0.5 rounded-full font-mono-tech text-[10px] bg-[#FFD000]/20 text-[#FFD000] border border-[#FFD000]/40 flex items-center gap-1">
+                    <Star className="w-3 h-3" /> Comisión Automática:{' '}
+                    {qualifiesFor10Percent ? '10% Consolidado' : '15% Estándar'}
+                  </span>
+                  {avatarSizeKb && (
+                    <span className="font-mono-tech text-[10px] text-zinc-400">
+                      (Avatar WebP: {avatarSizeKb} KB)
                     </span>
                   )}
                 </div>
@@ -518,19 +1007,19 @@ export default function CreatorStudioEcosystemPage() {
               </div>
             </div>
 
-            {/* Selector de Vistas por Rol (Para inspeccionar cómo cambia según quién entra) */}
+            {/* Selector de Vistas por Rol */}
             <div className="space-y-1.5">
               <span className="font-mono-tech text-[10px] uppercase tracking-widest text-[#FFD000] block">
-                CAMBIAR VISTA SEGÚN TIPO DE CUENTA:
+                MODO DE CUENTA ACTIVO:
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {(
                   [
-                    { id: 'artist', label: '🎨 Artista Plástico' },
-                    { id: 'artisan', label: '🧶 Maestro Artesano' },
-                    { id: 'teacher', label: '🎓 Docente Academia' },
-                    { id: 'enterprise_buyer', label: '🏢 Cuenta Empresa / Comprador' },
-                    { id: 'category_director', label: '📐 Director de Categoría' },
+                    { id: 'artist', label: '🎨 Artista' },
+                    { id: 'artisan', label: '🧶 Artesano' },
+                    { id: 'teacher', label: '🎓 Docente' },
+                    { id: 'enterprise_buyer', label: '🏢 Empresa / Comprador' },
+                    { id: 'category_director', label: '📐 Director' },
                   ] as const
                 ).map((role) => (
                   <button
@@ -539,8 +1028,14 @@ export default function CreatorStudioEcosystemPage() {
                     onClick={() => {
                       setRoleView(role.id);
                       setActiveSection('workspace');
-                      if (role.id === 'artisan') setSelectedTechCode('TE');
-                      if (role.id === 'artist') setSelectedTechCode('OL');
+                      if (role.id === 'artisan') {
+                        setSelectedDiscipline('textile');
+                        setSelectedTechCode('TE');
+                      }
+                      if (role.id === 'artist') {
+                        setSelectedDiscipline('painting');
+                        setSelectedTechCode('OL');
+                      }
                     }}
                     className={`px-3.5 py-2 rounded-full text-xs font-medium transition-all ${
                       roleView === role.id
@@ -555,8 +1050,8 @@ export default function CreatorStudioEcosystemPage() {
             </div>
           </div>
 
-          {/* Navegación Interna del Estudio + Centro de Cuentas Estilo Meta */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/10">
+          {/* Barra de Secciones del Estudio */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10">
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -567,11 +1062,24 @@ export default function CreatorStudioEcosystemPage() {
                     : 'bg-white/[0.04] text-zinc-400 hover:text-white'
                 }`}
               >
-                {roleView === 'artist' && 'Registrar Obra (Paso a Paso)'}
-                {roleView === 'artisan' && 'Registrar Pieza de Origen'}
+                {roleView === 'artist' && '1. Registrar Nueva Obra'}
+                {roleView === 'artisan' && '1. Registrar Pieza de Origen'}
                 {roleView === 'teacher' && 'Aula Docente & Calificaciones'}
-                {roleView === 'enterprise_buyer' && 'Mis Pedidos, Cotizaciones & Facturas'}
-                {roleView === 'category_director' && 'Dirección & Curaduría de Categoría'}
+                {roleView === 'enterprise_buyer' && 'Mis Pedidos & Cotizaciones'}
+                {roleView === 'category_director' && 'Dirección de Categoría'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSection('premios_catalogo')}
+                className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 ${
+                  activeSection === 'premios_catalogo'
+                    ? 'bg-[#0055FF] text-white shadow-lg shadow-[#0055FF]/30'
+                    : 'bg-white/[0.04] text-zinc-400 hover:text-white'
+                }`}
+              >
+                <Award className="w-3.5 h-3.5 text-[#FFD000]" />
+                <span>Mis Obras & Premios ({myWorks.length})</span>
               </button>
 
               <button
@@ -583,24 +1091,9 @@ export default function CreatorStudioEcosystemPage() {
                     : 'bg-white/[0.04] text-zinc-400 hover:text-white'
                 }`}
               >
-                <Video className="w-3.5 h-3.5 text-[#FFD000]" />
-                <span>Muro del Atelier (Videos & Comunidad)</span>
+                <Video className="w-3.5 h-3.5 text-[#00FF66]" />
+                <span>Muro del Atelier</span>
               </button>
-
-              {(roleView === 'artist' || roleView === 'artisan') && (
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('premios_catalogo')}
-                  className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 ${
-                    activeSection === 'premios_catalogo'
-                      ? 'bg-[#0055FF] text-white shadow-lg shadow-[#0055FF]/30'
-                      : 'bg-white/[0.04] text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  <Award className="w-3.5 h-3.5 text-[#FFD000]" />
-                  <span>Premios & Obras Certificadas</span>
-                </button>
-              )}
             </div>
 
             <button
@@ -613,40 +1106,39 @@ export default function CreatorStudioEcosystemPage() {
               }`}
             >
               <Settings className="w-3.5 h-3.5" />
-              <span>Centro de Cuentas Artium (Perfil, Privilegios & Estadísticas)</span>
+              <span>Centro de Cuentas</span>
             </button>
           </div>
         </div>
 
         {/* ===================================================================
-            SECCIÓN A: WORKSPACE PARA ARTISTAS Y ARTESANOS (WIZARD ORGÁNICO 4 PASOS)
+            SECCIÓN 1: REGISTRO CURATORIAL GUIADO (PARA ARTISTA Y ARTESANO)
         ==================================================================== */}
         {activeSection === 'workspace' &&
           (roleView === 'artist' || roleView === 'artisan') && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-              {/* 7 Columnas: Asistente Orgánico de 4 Pasos */}
+              {/* 7 Columnas: Wizard de 4 Etapas */}
               <div className="lg:col-span-7 gallery-glass rounded-[32px] p-6 sm:p-10 space-y-8">
-                {/* Indicador de Progreso Orgánico */}
                 <div className="space-y-3 border-b border-white/10 pb-6">
                   <div className="flex items-center justify-between text-xs font-mono-tech">
                     <span className="text-[#FFD000]">
-                      PASO 0{wizardStep} DE 04 • REGISTRO CURATORIAL GUIADO
+                      ETAPA 0{wizardStep} DE 04 • REGISTRO CURATORIAL
                     </span>
                     <span className="text-[#00FF66]">{generatedIdarCode}</span>
                   </div>
 
                   <div className="grid grid-cols-4 gap-2">
                     {[
-                      { step: 1, label: '1. Identidad' },
-                      { step: 2, label: '2. Medidas & Soporte' },
-                      { step: 3, label: '3. Video & Relato' },
-                      { step: 4, label: '4. Valor & Emisión' },
+                      { step: 1, label: '1. Disciplina' },
+                      { step: 2, label: '2. Medidas' },
+                      { step: 3, label: '3. Fotos & Video' },
+                      { step: 4, label: '4. Valoración' },
                     ].map((s) => (
                       <button
                         key={s.step}
                         type="button"
                         onClick={() => setWizardStep(s.step as 1 | 2 | 3 | 4)}
-                        className={`py-2 px-3 rounded-xl text-[11px] font-mono-tech text-left transition-all ${
+                        className={`py-2.5 px-3 rounded-xl text-[11px] font-mono-tech text-left transition-all ${
                           wizardStep === s.step
                             ? 'bg-[#0055FF] text-white font-bold'
                             : wizardStep > s.step
@@ -660,23 +1152,12 @@ export default function CreatorStudioEcosystemPage() {
                   </div>
                 </div>
 
-                {/* PASO 1: TÍTULO Y DISCIPLINA ARTÍSTICA */}
+                {/* ETAPA 1: TÍTULO + SELECCIÓN ORDENADA EN 2 NIVELES (DISCIPLINA ➔ TÉCNICA) */}
                 {wizardStep === 1 && (
                   <div className="space-y-6">
-                    <div className="space-y-1">
-                      <h2 className="font-serif-museum italic text-3xl text-white">
-                        ¿Qué obra o pieza vamos a certificar hoy?
-                      </h2>
-                      <p className="text-xs text-zinc-400 font-light">
-                        Al elegir tu disciplina, el siguiente paso adaptará automáticamente las
-                        unidades de medida (centímetros, píxeles, volumen escultórico o edición de
-                        grabado).
-                      </p>
-                    </div>
-
                     <div>
                       <label className="block font-mono-tech text-[10px] uppercase text-zinc-300 mb-2">
-                        Título de la Obra o Pieza *
+                        Título Oficial de la Obra *
                       </label>
                       <input
                         type="text"
@@ -687,29 +1168,52 @@ export default function CreatorStudioEcosystemPage() {
                       />
                     </div>
 
-                    <div>
-                      <label className="block font-mono-tech text-[10px] uppercase text-zinc-300 mb-2">
-                        Disciplina y Técnica *
+                    {/* Nivel 1: Elegir una de las 5 Grandes Disciplinas */}
+                    <div className="space-y-2.5">
+                      <label className="block font-mono-tech text-[10px] uppercase text-[#FFD000]">
+                        Paso 1A • Selecciona la Familia o Disciplina Principal
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {TECHNIQUE_OPTIONS.map((t) => (
-                          <button
-                            key={t.code}
-                            type="button"
-                            onClick={() => setSelectedTechCode(t.code)}
-                            className={`text-left p-3.5 rounded-2xl border transition-all ${
-                              selectedTechCode === t.code
-                                ? 'bg-[#0055FF]/30 border-[#FFD000] text-white'
-                                : 'bg-white/[0.02] border-white/10 text-zinc-400 hover:text-white'
-                            }`}
-                          >
-                            <span className="font-mono-tech text-[10px] text-[#FFD000] block">
-                              CÓDIGO ISO • {t.code}
-                            </span>
-                            <span className="text-xs font-medium">{t.label}</span>
-                          </button>
-                        ))}
+                        {DISCIPLINE_CATEGORIES.map((disc) => {
+                          const active = selectedDiscipline === disc.id;
+                          return (
+                            <button
+                              key={disc.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedDiscipline(disc.id);
+                                setSelectedTechCode(disc.techniques[0].code);
+                              }}
+                              className={`text-left p-4 rounded-2xl border transition-all ${
+                                active
+                                  ? 'bg-[#0055FF]/30 border-[#FFD000] text-white shadow-lg'
+                                  : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white'
+                              }`}
+                            >
+                              <p className="text-xs font-bold text-white">{disc.title}</p>
+                              <p className="text-[11px] text-zinc-400 mt-0.5">{disc.subtitle}</p>
+                            </button>
+                          );
+                        })}
                       </div>
+                    </div>
+
+                    {/* Nivel 2: Selector Limpio solo con las Técnicas de esa Disciplina */}
+                    <div className="space-y-2 pt-2">
+                      <label className="block font-mono-tech text-[10px] uppercase text-[#00FF66]">
+                        Paso 1B • Técnica Específica dentro de {currentDisciplineObj.title}
+                      </label>
+                      <select
+                        value={selectedTechCode}
+                        onChange={(e) => setSelectedTechCode(e.target.value)}
+                        className="w-full rounded-2xl bg-black/80 border border-[#0055FF] px-4 py-3.5 text-xs text-white"
+                      >
+                        {currentDisciplineObj.techniques.map((tech) => (
+                          <option key={tech.code} value={tech.code}>
+                            {tech.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     <div className="flex justify-end pt-4">
@@ -718,55 +1222,52 @@ export default function CreatorStudioEcosystemPage() {
                         onClick={() => setWizardStep(2)}
                         className="artium-cta-flame px-7 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2"
                       >
-                        <span>Continuar a Especificaciones</span>
+                        <span>Continuar a Medidas</span>
                         <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* PASO 2: MEDIDAS DINÁMICAS SEGÚN LA TÉCNICA ELEGIDA */}
+                {/* ETAPA 2: MEDIDAS DINÁMICAS SEGÚN DISCIPLINA */}
                 {wizardStep === 2 && (
                   <div className="space-y-6">
                     <div className="space-y-1">
                       <span className="font-mono-tech text-[10px] uppercase text-[#00FF66]">
-                        FICHA ADAPTADA A: {activeTechObj.label.toUpperCase()}
+                        PARÁMETROS TÉCNICOS PARA: {activeTechLabel}
                       </span>
                       <h2 className="font-serif-museum italic text-3xl text-white">
-                        Dimensiones y Características de Soporte
+                        Dimensiones y Soporte
                       </h2>
                     </div>
 
-                    {/* CASO A: ARTE DIGITAL O FOTOGRAFÍA (EN PÍXELES + DPI) */}
-                    {activeTechObj.group === 'digital' && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 p-5 rounded-2xl bg-black/50 border border-white/10">
+                    {selectedDiscipline === 'digital' && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 rounded-2xl bg-black/50 border border-white/10">
                         <div>
-                          <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1.5">
+                          <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1">
                             Ancho en Píxeles (px)
                           </label>
                           <input
                             type="number"
-                            min={300}
                             value={widthPx}
                             onChange={(e) => setWidthPx(Number(e.target.value))}
                             className="w-full rounded-xl bg-white/5 border border-white/15 px-3.5 py-2.5 text-xs text-white"
                           />
                         </div>
                         <div>
-                          <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1.5">
+                          <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1">
                             Alto en Píxeles (px)
                           </label>
                           <input
                             type="number"
-                            min={300}
                             value={heightPx}
                             onChange={(e) => setHeightPx(Number(e.target.value))}
                             className="w-full rounded-xl bg-white/5 border border-white/15 px-3.5 py-2.5 text-xs text-white"
                           />
                         </div>
                         <div>
-                          <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1.5">
-                            Resolución de Exportación (DPI / PPP)
+                          <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
+                            Resolución (DPI / PPP)
                           </label>
                           <input
                             type="number"
@@ -776,27 +1277,23 @@ export default function CreatorStudioEcosystemPage() {
                           />
                         </div>
                         <div>
-                          <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1.5">
-                            Perfil de Color Maestro
+                          <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
+                            Perfil de Color
                           </label>
-                          <select
+                          <input
+                            type="text"
                             value={colorProfile}
                             onChange={(e) => setColorProfile(e.target.value)}
-                            className="w-full rounded-xl bg-black border border-white/15 px-3.5 py-2.5 text-xs text-white"
-                          >
-                            <option value="Adobe RGB (1998)">Adobe RGB (1998) • Impresión Fine Art</option>
-                            <option value="sRGB IEC61966-2.1">sRGB • Pantalla Nativa</option>
-                            <option value="Display P3">Display P3 • Alto Rango</option>
-                          </select>
+                            className="w-full rounded-xl bg-white/5 border border-white/15 px-3.5 py-2.5 text-xs text-white"
+                          />
                         </div>
                       </div>
                     )}
 
-                    {/* CASO B: ESCULTURA Y CERÁMICA (ALTO × ANCHO × PROFUNDIDAD + PESO KG) */}
-                    {activeTechObj.group === 'sculpture' && (
+                    {selectedDiscipline === 'sculpture' && (
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-5 rounded-2xl bg-black/50 border border-white/10">
                         <div>
-                          <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1.5">
+                          <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1">
                             Alto (cm)
                           </label>
                           <input
@@ -807,7 +1304,7 @@ export default function CreatorStudioEcosystemPage() {
                           />
                         </div>
                         <div>
-                          <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1.5">
+                          <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1">
                             Ancho (cm)
                           </label>
                           <input
@@ -818,7 +1315,7 @@ export default function CreatorStudioEcosystemPage() {
                           />
                         </div>
                         <div>
-                          <label className="block font-mono-tech text-[10px] text-[#00FF66] mb-1.5">
+                          <label className="block font-mono-tech text-[10px] text-[#00FF66] mb-1">
                             Profundidad (cm)
                           </label>
                           <input
@@ -829,8 +1326,8 @@ export default function CreatorStudioEcosystemPage() {
                           />
                         </div>
                         <div>
-                          <label className="block font-mono-tech text-[10px] text-[#FF5500] mb-1.5">
-                            Peso Estimado (kg)
+                          <label className="block font-mono-tech text-[10px] text-[#FF5500] mb-1">
+                            Peso (kg)
                           </label>
                           <input
                             type="number"
@@ -843,13 +1340,12 @@ export default function CreatorStudioEcosystemPage() {
                       </div>
                     )}
 
-                    {/* CASO C: GRABADO (NÚMERO DE IMPRESIÓN, TIRAJE TOTAL, MATRIZ Y PAPEL) */}
-                    {activeTechObj.group === 'printmaking' && (
+                    {selectedDiscipline === 'printmaking' && (
                       <div className="space-y-4 p-5 rounded-2xl bg-black/50 border border-white/10">
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                           <div>
-                            <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1.5">
-                              Numeración de Prueba (Ej. 3/25 o P/A)
+                            <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1">
+                              Impresión / Tiraje (Ej. 3/25)
                             </label>
                             <input
                               type="text"
@@ -859,8 +1355,8 @@ export default function CreatorStudioEcosystemPage() {
                             />
                           </div>
                           <div>
-                            <label className="block font-mono-tech text-[10px] text-zinc-300 mb-1.5">
-                              Ancho de Estampa (cm)
+                            <label className="block font-mono-tech text-[10px] text-zinc-300 mb-1">
+                              Ancho (cm)
                             </label>
                             <input
                               type="number"
@@ -870,8 +1366,8 @@ export default function CreatorStudioEcosystemPage() {
                             />
                           </div>
                           <div>
-                            <label className="block font-mono-tech text-[10px] text-zinc-300 mb-1.5">
-                              Alto de Estampa (cm)
+                            <label className="block font-mono-tech text-[10px] text-zinc-300 mb-1">
+                              Alto (cm)
                             </label>
                             <input
                               type="number"
@@ -881,41 +1377,31 @@ export default function CreatorStudioEcosystemPage() {
                             />
                           </div>
                         </div>
-
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1.5">
-                              Tipo de Matriz Grabada
-                            </label>
-                            <input
-                              type="text"
-                              value={printMatrixType}
-                              onChange={(e) => setPrintMatrixType(e.target.value)}
-                              className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2.5 text-xs text-white"
-                            />
-                          </div>
-                          <div>
-                            <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1.5">
-                              Papel y Gramaje
-                            </label>
-                            <input
-                              type="text"
-                              value={paperSpec}
-                              onChange={(e) => setPaperSpec(e.target.value)}
-                              className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2.5 text-xs text-white"
-                            />
-                          </div>
+                          <input
+                            type="text"
+                            value={printMatrixType}
+                            onChange={(e) => setPrintMatrixType(e.target.value)}
+                            placeholder="Tipo de matriz"
+                            className="rounded-xl bg-white/5 border border-white/15 px-3 py-2.5 text-xs text-white"
+                          />
+                          <input
+                            type="text"
+                            value={paperSpec}
+                            onChange={(e) => setPaperSpec(e.target.value)}
+                            placeholder="Papel y gramaje"
+                            className="rounded-xl bg-white/5 border border-white/15 px-3 py-2.5 text-xs text-white"
+                          />
                         </div>
                       </div>
                     )}
 
-                    {/* CASO D: TEXTIL Y ARTESANÍA DE ORIGEN */}
-                    {activeTechObj.group === 'textile' && (
+                    {selectedDiscipline === 'textile' && (
                       <div className="space-y-4 p-5 rounded-2xl bg-black/50 border border-white/10">
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1.5">
-                              Largo del Tejido (cm)
+                            <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1">
+                              Largo (cm)
                             </label>
                             <input
                               type="number"
@@ -925,8 +1411,8 @@ export default function CreatorStudioEcosystemPage() {
                             />
                           </div>
                           <div>
-                            <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1.5">
-                              Ancho del Tejido (cm)
+                            <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1">
+                              Ancho (cm)
                             </label>
                             <input
                               type="number"
@@ -936,40 +1422,30 @@ export default function CreatorStudioEcosystemPage() {
                             />
                           </div>
                         </div>
-
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1.5">
-                              Comunidad / Municipio de Origen
-                            </label>
-                            <input
-                              type="text"
-                              value={originCommunity}
-                              onChange={(e) => setOriginCommunity(e.target.value)}
-                              className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2.5 text-xs text-white"
-                            />
-                          </div>
-                          <div>
-                            <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1.5">
-                              Técnica de Telar, Hilos y Tintes Naturales
-                            </label>
-                            <input
-                              type="text"
-                              value={loomAndDyes}
-                              onChange={(e) => setLoomAndDyes(e.target.value)}
-                              className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2.5 text-xs text-white"
-                            />
-                          </div>
+                          <input
+                            type="text"
+                            value={originCommunity}
+                            onChange={(e) => setOriginCommunity(e.target.value)}
+                            placeholder="Comunidad de origen"
+                            className="rounded-xl bg-white/5 border border-white/15 px-3 py-2.5 text-xs text-white"
+                          />
+                          <input
+                            type="text"
+                            value={loomAndDyes}
+                            onChange={(e) => setLoomAndDyes(e.target.value)}
+                            placeholder="Técnica de telar y tintes"
+                            className="rounded-xl bg-white/5 border border-white/15 px-3 py-2.5 text-xs text-white"
+                          />
                         </div>
                       </div>
                     )}
 
-                    {/* CASO E: PINTURA (ALTO × ANCHO × GROSOR DE BASTIDOR CM) */}
-                    {activeTechObj.group === 'painting' && (
+                    {selectedDiscipline === 'painting' && (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5 rounded-2xl bg-black/50 border border-white/10">
                         <div>
-                          <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1.5">
-                            Ancho del Lienzo (cm)
+                          <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1">
+                            Ancho (cm)
                           </label>
                           <input
                             type="number"
@@ -979,8 +1455,8 @@ export default function CreatorStudioEcosystemPage() {
                           />
                         </div>
                         <div>
-                          <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1.5">
-                            Alto del Lienzo (cm)
+                          <label className="block font-mono-tech text-[10px] text-[#FFD000] mb-1">
+                            Alto (cm)
                           </label>
                           <input
                             type="number"
@@ -990,8 +1466,8 @@ export default function CreatorStudioEcosystemPage() {
                           />
                         </div>
                         <div>
-                          <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1.5">
-                            Grosor de Bastidor (cm)
+                          <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
+                            Grosor Bastidor (cm)
                           </label>
                           <input
                             type="number"
@@ -1017,62 +1493,131 @@ export default function CreatorStudioEcosystemPage() {
                         onClick={() => setWizardStep(3)}
                         className="artium-cta-flame px-7 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2"
                       >
-                        <span>Continuar a Videos & Relato</span>
+                        <span>Continuar a Fotos & Video</span>
                         <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* PASO 3: VIDEOS DEL PROCESO, FOTOS Y BITÁCORA CURATORIAL */}
+                {/* ETAPA 3: SUBIDA REAL DE FOTOGRAFÍAS (WEBP) Y VIDEO (YOUTUBE AUTO-EMBED O MP4) */}
                 {wizardStep === 3 && (
                   <div className="space-y-6">
                     <div className="space-y-1">
                       <h2 className="font-serif-museum italic text-3xl text-white">
-                        Documentación Visual y Video del Proceso
+                        Fotografías Reales y Video del Proceso
                       </h2>
                       <p className="text-xs text-zinc-400 font-light">
-                        Los coleccionistas valoran ver cómo nació la pieza. Sube tus fotografías de
-                        alta resolución y un video corto trabajando en el taller.
+                        Sube fotografías desde tu dispositivo (se optimizan automáticamente a WebP)
+                        y vincula un video de YouTube o sube un clip MP4 de tu taller.
                       </p>
                     </div>
 
+                    {/* Input oculto para subir fotos reales de la obra */}
+                    <input
+                      ref={workPhotosInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={(e) => void handleWorkPhotosUpload(e)}
+                      className="hidden"
+                    />
+
+                    {/* Input oculto para subir archivo de video MP4 */}
+                    <input
+                      ref={workVideoInputRef}
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime"
+                      onChange={handleWorkVideoFileUpload}
+                      className="hidden"
+                    />
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="p-5 rounded-2xl bg-white/[0.03] border border-dashed border-white/20 space-y-2">
-                        <Camera className="w-6 h-6 text-[#FFD000]" />
+                      {/* Tarjeta de Subida de Fotografías */}
+                      <div className="p-5 rounded-2xl bg-white/[0.03] border border-dashed border-white/25 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <Camera className="w-6 h-6 text-[#FFD000]" />
+                          <span className="font-mono-tech text-[10px] text-[#00FF66]">
+                            Auto-Optimización WebP
+                          </span>
+                        </div>
                         <p className="text-xs font-bold text-white">
-                          Fotografías de la Obra ({detailPhotosCount} cargadas)
-                        </p>
-                        <p className="text-[11px] text-zinc-400">
-                          Vista frontal, firma de autor y detalle de textura o reverso con chip NFC.
+                          Fotografías de la Obra ({uploadedWorkPhotos.length} subidas)
                         </p>
                         <button
                           type="button"
-                          onClick={() => {
-                            setDetailPhotosCount((c) => c + 1);
-                            showToast('Fotografía de alta resolución añadida al expediente.');
-                          }}
-                          className="px-3.5 py-1.5 rounded-full text-[11px] font-mono-tech bg-white/10 text-white hover:bg-[#0055FF]"
+                          onClick={() => workPhotosInputRef.current?.click()}
+                          className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#0055FF] hover:bg-[#FF5500] text-white hover:text-black transition-all flex items-center justify-center gap-2"
                         >
-                          + Subir Otra Fotografía
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Seleccionar Fotos de mi Dispositivo</span>
                         </button>
+
+                        {uploadedWorkPhotos.length > 0 && (
+                          <div className="grid grid-cols-3 gap-2 pt-2">
+                            {uploadedWorkPhotos.map((photo, idx) => (
+                              <div key={idx} className="relative group rounded-lg overflow-hidden">
+                                <img
+                                  src={photo.url}
+                                  alt={photo.name}
+                                  className="w-full h-16 object-cover"
+                                />
+                                <span className="absolute bottom-0 inset-x-0 bg-black/80 text-[9px] font-mono-tech text-center text-[#00FF66]">
+                                  {photo.sizeKb} KB
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
-                      <div className="p-5 rounded-2xl bg-white/[0.03] border border-dashed border-[#0055FF]/50 space-y-2">
-                        <Video className="w-6 h-6 text-[#00FF66]" />
+                      {/* Tarjeta de Video: YouTube Auto-Embed o Archivo MP4 */}
+                      <div className="p-5 rounded-2xl bg-white/[0.03] border border-dashed border-[#0055FF]/50 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <Youtube className="w-6 h-6 text-[#FF5500]" />
+                          <span className="font-mono-tech text-[10px] text-[#FFD000]">
+                            YouTube / Shorts / MP4
+                          </span>
+                        </div>
                         <p className="text-xs font-bold text-white">
-                          Video del Proceso Creativo (Making-Of)
+                          Video del Proceso (Making-Of)
                         </p>
                         <input
-                          type="text"
-                          value={processVideoTitle}
-                          onChange={(e) => setProcessVideoTitle(e.target.value)}
-                          className="w-full rounded-lg bg-black/60 border border-white/10 px-2.5 py-1.5 font-mono-tech text-[10px] text-[#00FF66]"
+                          type="url"
+                          value={youtubeProcessUrl}
+                          onChange={(e) => setYoutubeProcessUrl(e.target.value)}
+                          placeholder="Pega enlace de YouTube o Shorts aquí..."
+                          className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2 text-xs text-white"
                         />
-                        <p className="text-[11px] text-zinc-400">
-                          Este video se mostrará en la ficha de la obra y podrás compartirlo en el
-                          Muro del Atelier.
-                        </p>
+
+                        <button
+                          type="button"
+                          onClick={() => workVideoInputRef.current?.click()}
+                          className="w-full py-2 rounded-xl text-[11px] font-mono-tech bg-white/10 hover:bg-white/20 text-zinc-200"
+                        >
+                          {localVideoName
+                            ? `✓ Archivo: ${localVideoName}`
+                            : 'O subir video .MP4 desde mi dispositivo'}
+                        </button>
+
+                        {wizardYoutubeEmbedId && (
+                          <div className="rounded-xl overflow-hidden border border-white/15 aspect-video">
+                            <iframe
+                              src={`https://www.youtube.com/embed/${wizardYoutubeEmbedId}`}
+                              title="YouTube video player"
+                              className="w-full h-full"
+                              allowFullScreen
+                            />
+                          </div>
+                        )}
+
+                        {!wizardYoutubeEmbedId && localVideoPreviewUrl && (
+                          <video
+                            src={localVideoPreviewUrl}
+                            controls
+                            className="w-full rounded-xl max-h-36 bg-black"
+                          />
+                        )}
                       </div>
                     </div>
 
@@ -1081,10 +1626,10 @@ export default function CreatorStudioEcosystemPage() {
                         Inspiración, Historia y Materiales Empleados
                       </label>
                       <textarea
-                        rows={4}
+                        rows={3}
                         value={workStory}
                         onChange={(e) => setWorkStory(e.target.value)}
-                        placeholder="Comparte la historia detrás de la obra, su simbolismo y el proceso técnico..."
+                        placeholder="Comparte la historia detrás de la obra..."
                         className="w-full rounded-2xl bg-black/70 border border-white/15 p-4 text-xs text-white"
                       />
                     </div>
@@ -1103,30 +1648,29 @@ export default function CreatorStudioEcosystemPage() {
                         onClick={() => setWizardStep(4)}
                         className="artium-cta-flame px-7 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2"
                       >
-                        <span>Continuar a Ganancia & Emisión</span>
+                        <span>Continuar a Valoración</span>
                         <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* PASO 4: CONFIRMACIÓN Y PUBLICACIÓN */}
+                {/* ETAPA 4: VALORACIÓN Y REGISTRO EN PERFIL */}
                 {wizardStep === 4 && (
                   <div className="space-y-6">
                     <div className="space-y-1">
                       <h2 className="font-serif-museum italic text-3xl text-white">
-                        Define tu Ganancia y Emite el Sello IDAR
+                        Define tu Ganancia y Certifica la Obra
                       </h2>
                       <p className="text-xs text-zinc-400 font-light">
-                        Todas las compras se procesan de forma segura en la pasarela oficial de
-                        ArtiumLabs. Así garantizamos el precio certificado en el COA y transferimos
-                        tu ganancia directo a tu cuenta bancaria.
+                        Al confirmar, la obra quedará registrada en tu perfil y podrás asignarle
+                        premios presentes o futuros en cualquier momento.
                       </p>
                     </div>
 
                     <div>
                       <label className="block font-mono-tech text-[11px] uppercase text-[#FFD000] mb-2">
-                        ¿Cuánto deseas recibir libre en tu cuenta por esta obra? (GTQ)
+                        Monto Líquido que deseas recibir en tu cuenta (GTQ)
                       </label>
                       <input
                         type="number"
@@ -1156,7 +1700,7 @@ export default function CreatorStudioEcosystemPage() {
                         <Upload className="w-4 h-4" />
                         <span>
                           {isPublishing
-                            ? 'Inscribiendo Obra...'
+                            ? 'Inscribiendo...'
                             : `Inscribir Obra (${generatedIdarCode})`}
                         </span>
                       </button>
@@ -1165,80 +1709,71 @@ export default function CreatorStudioEcosystemPage() {
                 )}
               </div>
 
-              {/* 5 Columnas: Simulador Amigable de Ganancia y Nivel de Comisión (15% vs 10%) */}
+              {/* 5 Columnas: Simulador de Ganancia con Comisión Automática (NO Manual) */}
               <div className="lg:col-span-5 gallery-glass rounded-[32px] p-6 sm:p-8 border border-[#FFD000]/35 space-y-6">
                 <div className="border-b border-white/10 pb-4">
                   <span className="font-mono-tech text-[10px] uppercase tracking-widest text-[#00FF66]">
-                    RESUMEN TRANSPARENTE PARA EL CREADOR
+                    CÁLCULO AUTOMÁTICO POR TRAYECTORIA
                   </span>
                   <h3 className="font-serif-museum italic text-3xl text-white mt-1">
                     Simulador de Ganancia
                   </h3>
                 </div>
 
-                {/* Conmutador de Nivel de Comisión (15% Estándar vs 10% Lealtad/Volumen) */}
-                <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2">
+                {/* Indicador Automático de Nivel de Comisión (Sin botón manual) */}
+                <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-white">
-                      Nivel de Comisión ArtiumLabs:
+                      Tu Nivel de Comisión Actual:
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setIsLoyalty10Percent((prev) => !prev)}
-                      className={`px-3 py-1 rounded-full font-mono-tech text-[10px] font-bold ${
-                        isLoyalty10Percent
-                          ? 'bg-[#FFD000] text-black'
-                          : 'bg-[#0055FF] text-white'
-                      }`}
-                    >
-                      {isLoyalty10Percent
-                        ? '10% Preferencial (Creador Consolidado)'
-                        : '15% Estándar Inicial'}
-                    </button>
+                    <span className="px-3 py-1 rounded-full font-mono-tech text-[10px] font-bold bg-[#FFD000] text-black flex items-center gap-1">
+                      <Lock className="w-3 h-3" />
+                      {pricingSim.commissionRatePercent}% Automático
+                    </span>
                   </div>
                   <p className="text-[11px] text-zinc-400 font-light">
-                    La comisión base es del <strong>15%</strong> y se reduce automáticamente al{' '}
-                    <strong>10%</strong> para artistas con ventas realizadas o catálogo amplio.
+                    Calculado automáticamente por el sistema según tus ventas completadas (
+                    {completedSalesCount}) y obras registradas ({myWorks.length}).
                   </p>
                 </div>
 
-                {/* Desglose Claro y Amigable */}
+                {/* Desglose en una sola línea limpia */}
                 <div className="p-5 rounded-2xl bg-black/60 border border-white/10 space-y-3 text-xs">
                   <div className="flex justify-between text-[#00FF66] font-semibold text-sm">
                     <span>Tu Ganancia Líquida a Recibir:</span>
-                    <span className="font-mono-tech">
+                    <span className="font-mono-tech whitespace-nowrap">
                       Q {pricingSim.artistNet.toLocaleString()}.00
                     </span>
                   </div>
 
                   <div className="flex justify-between text-zinc-300">
                     <span>
-                      Comisión de Galería & Curaduría ({pricingSim.commissionRatePercent}%):
+                      Comisión de Galería ({pricingSim.commissionRatePercent}%):
                     </span>
-                    <span className="font-mono-tech">
+                    <span className="font-mono-tech whitespace-nowrap">
                       Q {pricingSim.commissionGtq.toLocaleString()}.00
                     </span>
                   </div>
 
-                  <div className="flex justify-between text-zinc-300">
+                  <div className="flex justify-between text-zinc-300 gap-2">
                     <span>{pricingSim.shippingLabel}:</span>
-                    <span className="font-mono-tech">
+                    <span className="font-mono-tech whitespace-nowrap">
                       Q {pricingSim.shippingGtq.toLocaleString()}.00
                     </span>
                   </div>
 
                   <div className="flex justify-between text-zinc-300">
                     <span>Respaldo Factura Electrónica FEL:</span>
-                    <span className="font-mono-tech text-[#FFD000]">
+                    <span className="font-mono-tech text-[#FFD000] whitespace-nowrap">
                       Q {pricingSim.taxReserveGtq.toLocaleString()}.00
                     </span>
                   </div>
 
-                  <div className="pt-3 border-t border-white/15 flex items-baseline justify-between">
+                  <div className="pt-3 border-t border-white/15 flex items-baseline justify-between gap-2">
                     <span className="font-mono-tech text-[10px] uppercase text-zinc-400">
-                      PRECIO EN GALERÍA PARA EL COLECCIONISTA
+                      PRECIO EN GALERÍA AL COLECCIONISTA
                     </span>
-                    <span className="font-neo-display text-2xl font-extrabold text-[#FFD000]">
+                    <span className="font-neo-display text-xl sm:text-2xl font-extrabold text-[#FFD000] whitespace-nowrap">
                       Q {pricingSim.collectorFinalPriceGtq.toLocaleString()}.00
                     </span>
                   </div>
@@ -1248,253 +1783,304 @@ export default function CreatorStudioEcosystemPage() {
           )}
 
         {/* ===================================================================
-            SECCIÓN B: WORKSPACE PARA DOCENTE ACREDITADO (CONECTADO A /ACADEMIA)
+            SECCIÓN 2: MIS OBRAS REGISTRADAS & GESTOR DE PREMIOS (PRESENTES Y FUTUROS)
         ==================================================================== */}
-        {activeSection === 'workspace' && roleView === 'teacher' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-7 gallery-glass rounded-[32px] p-8 space-y-6">
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <div>
-                  <span className="font-mono-tech text-[10px] text-[#00FF66]">
-                    CONSOLA PEDAGÓGICA CONECTADA A /ACADEMIA
-                  </span>
-                  <h2 className="font-serif-museum italic text-3xl text-white mt-1">
-                    Calificación de Proyectos y Talleres Sabatinos
-                  </h2>
-                </div>
-                <GraduationCap className="w-7 h-7 text-[#FFD000]" />
+        {activeSection === 'premios_catalogo' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            {/* 6 Columnas: Lista de Obras Registradas en mi Perfil */}
+            <div className="lg:col-span-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-serif-museum italic text-3xl text-white">
+                  Mis Obras Registradas ({myWorks.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('workspace')}
+                  className="px-4 py-2 rounded-full text-xs font-bold bg-[#0055FF] text-white"
+                >
+                  + Registrar Otra Obra
+                </button>
               </div>
+              <p className="text-xs text-zinc-400 font-light">
+                Selecciona cualquiera de tus obras registradas para ver su expediente o añadirle
+                premios, menciones honoríficas y exposiciones que haya ganado o gane en el futuro.
+              </p>
 
               <div className="space-y-3">
-                {[
-                  {
-                    student: 'Sofía M. (Taller Sabatino Cobán)',
-                    work: 'Estudio de Proporción y Chiaroscuro en Carboncillo',
-                    status: 'Pendiente de Calificación',
-                  },
-                  {
-                    student: 'Diego R. (Curso Online Óleo)',
-                    work: 'Práctica de Veladura con Luminóleo',
-                    status: 'Calificado: 96/100 • Diploma QR Emitido',
-                  },
-                ].map((submission) => (
-                  <div
-                    key={submission.student}
-                    className="p-5 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-wrap items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1">
-                      <p className="text-xs font-bold text-white">{submission.student}</p>
-                      <p className="text-xs text-[#FFD000]">{submission.work}</p>
-                      <p className="font-mono-tech text-[10px] text-zinc-400">
-                        {submission.status}
-                      </p>
+                {myWorks.map((work) => {
+                  const isSelected = work.id === selectedWorkForAwards?.id;
+                  return (
+                    <div
+                      key={work.id}
+                      onClick={() => setSelectedWorkForAwardsId(work.id)}
+                      className={`cursor-pointer p-5 rounded-3xl border transition-all flex items-center justify-between gap-4 ${
+                        isSelected
+                          ? 'gallery-glass border-[#FFD000]'
+                          : 'bg-white/[0.03] border-white/10 hover:border-white/25'
+                      }`}
+                    >
+                      <div className="flex items-center gap-4">
+                        <img
+                          src={work.primaryImageUrl}
+                          alt={work.title}
+                          className="w-16 h-16 rounded-2xl object-cover shrink-0 border border-white/15"
+                        />
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono-tech text-[10px] text-[#00FF66]">
+                              {work.idarCode}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full font-mono-tech text-[9px] bg-white/10 text-zinc-200">
+                              {work.dimensionsSummary}
+                            </span>
+                          </div>
+                          <h3 className="font-serif-museum italic text-xl text-white">
+                            “{work.title}”
+                          </h3>
+                          <p className="font-mono-tech text-[11px] text-[#FFD000]">
+                            Q {work.collectorPriceGtq.toLocaleString()} • {work.awards.length}{' '}
+                            premios registrados
+                          </p>
+                        </div>
+                      </div>
+
+                      <Link
+                        href={`/idar/${work.idarCode}`}
+                        className="p-2.5 rounded-full bg-white/10 hover:bg-[#0055FF] text-white shrink-0"
+                        title="Abrir Certificado COA"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </Link>
                     </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 6 Columnas: Gestor de Premios y Reconocimientos de la Obra Seleccionada */}
+            {selectedWorkForAwards && (
+              <div className="lg:col-span-6 gallery-glass rounded-[32px] p-6 sm:p-10 space-y-6 border border-[#FFD000]/40">
+                <div className="border-b border-white/10 pb-4">
+                  <span className="font-mono-tech text-[10px] uppercase tracking-widest text-[#00FF66]">
+                    TRAYECTORIA Y PLUSVALÍA DE LA OBRA • {selectedWorkForAwards.idarCode}
+                  </span>
+                  <h3 className="font-serif-museum italic text-3xl text-white mt-1">
+                    Premios de “{selectedWorkForAwards.title}”
+                  </h3>
+                </div>
+
+                {/* Lista de Premios Actuales */}
+                <div className="space-y-2.5">
+                  {selectedWorkForAwards.awards.length === 0 ? (
+                    <p className="text-xs text-zinc-400 italic">
+                      Esta obra aún no tiene premios registrados. Puedes añadirle reconocimientos
+                      hoy o en el futuro.
+                    </p>
+                  ) : (
+                    selectedWorkForAwards.awards.map((aw) => (
+                      <div
+                        key={aw.id}
+                        className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          {aw.badgeImageUrl ? (
+                            <img
+                              src={aw.badgeImageUrl}
+                              alt={aw.title}
+                              className="w-10 h-10 rounded-lg object-cover border border-[#FFD000]"
+                            />
+                          ) : (
+                            <Award className="w-5 h-5 text-[#FFD000] shrink-0" />
+                          )}
+                          <div>
+                            <p className="text-xs font-bold text-[#FFD000]">{aw.title}</p>
+                            <p className="text-[11px] text-zinc-300">
+                              {aw.institution} ({aw.year})
+                            </p>
+                          </div>
+                        </div>
+
+                        {aw.pressUrl && (
+                          <a
+                            href={aw.pressUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs font-mono-tech text-[#00FF66] flex items-center gap-1 hover:underline shrink-0"
+                          >
+                            <span>Ver Nota</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Input oculto para subir foto/diploma del premio */}
+                <input
+                  ref={awardBadgeInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => void handleAwardBadgeUpload(e)}
+                  className="hidden"
+                />
+
+                {/* Formulario para Agregar Premio Presente o Futuro */}
+                <form
+                  onSubmit={handleAddAwardToWork}
+                  className="space-y-3 pt-4 border-t border-white/10"
+                >
+                  <p className="font-mono-tech text-[11px] uppercase text-[#FFD000]">
+                    + Asignar Nuevo Premio, Exposición o Reconocimiento
+                  </p>
+                  <input
+                    type="text"
+                    required
+                    value={newAwardTitle}
+                    onChange={(e) => setNewAwardTitle(e.target.value)}
+                    placeholder="Nombre del Premio, Bienal o Selección Oficial *"
+                    className="w-full rounded-xl bg-black/70 border border-white/15 px-4 py-2.5 text-xs text-white"
+                  />
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <input
+                      type="text"
+                      required
+                      value={newAwardInstitution}
+                      onChange={(e) => setNewAwardInstitution(e.target.value)}
+                      placeholder="Museo / Institución *"
+                      className="col-span-2 rounded-xl bg-black/70 border border-white/15 px-4 py-2.5 text-xs text-white"
+                    />
+                    <input
+                      type="text"
+                      value={newAwardYear}
+                      onChange={(e) => setNewAwardYear(e.target.value)}
+                      placeholder="Año (Ej. 2026)"
+                      className="rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                    />
+                  </div>
+
+                  <input
+                    type="url"
+                    value={newAwardPressUrl}
+                    onChange={(e) => setNewAwardPressUrl(e.target.value)}
+                    placeholder="Enlace a nota de prensa o catálogo oficial (opcional)"
+                    className="w-full rounded-xl bg-black/70 border border-white/15 px-4 py-2.5 text-xs text-white"
+                  />
+
+                  <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      onClick={() =>
-                        showToast(`Evaluación y retroalimentación enviada a ${submission.student}.`)
-                      }
-                      className="artium-cta-flame px-4 py-2 rounded-full text-xs font-bold"
+                      onClick={() => awardBadgeInputRef.current?.click()}
+                      className="px-4 py-2 rounded-xl text-xs bg-white/10 hover:bg-white/20 text-white flex items-center gap-2"
                     >
-                      Calificar & Emitir Sello
+                      <Camera className="w-3.5 h-3.5 text-[#FFD000]" />
+                      <span>
+                        {newAwardBadgeImage
+                          ? '✓ Foto de Diploma/Medalla Lista'
+                          : 'Subir Foto de Diploma / Medalla'}
+                      </span>
                     </button>
                   </div>
-                ))}
-              </div>
-            </div>
 
-            <div className="lg:col-span-5 gallery-glass rounded-[32px] p-8 space-y-5">
-              <h3 className="font-serif-museum italic text-2xl text-white">
-                Mis Grupos Activos en Cobán y Online
-              </h3>
-              <div className="p-4 rounded-2xl bg-[#00FF66]/10 border border-[#00FF66]/30 text-xs text-[#00FF66] flex items-center gap-2.5">
-                <ShieldCheck className="w-5 h-5 shrink-0" />
-                <span>Tu acreditación docente y constancia RENAS se encuentran vigentes.</span>
-              </div>
-              <Link
-                href="/academia"
-                className="block text-center py-3.5 rounded-full text-xs font-bold bg-[#0055FF] text-white"
-              >
-                Abrir Portal Público de Academia
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* ===================================================================
-            SECCIÓN C: WORKSPACE PARA EMPRESA / COLECCIONISTA (ESTILO AMAZON BUSINESS)
-        ==================================================================== */}
-        {activeSection === 'workspace' && roleView === 'enterprise_buyer' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="gallery-glass rounded-3xl p-6 space-y-4">
-              <Package className="w-7 h-7 text-[#FFD000]" />
-              <h3 className="font-serif-museum italic text-2xl text-white">
-                Mis Adquisiciones & Envíos
-              </h3>
-              <p className="text-xs text-zinc-400">
-                Rastrea tus obras adquiridas, kits químicos de taller y guías de Forza Delivery /
-                Boxful.
-              </p>
-              <Link
-                href="/boveda"
-                className="inline-block font-mono-tech text-xs text-[#00FF66] hover:underline"
-              >
-                Abrir Mi Bóveda de Coleccionista →
-              </Link>
-            </div>
-
-            <div className="gallery-glass rounded-3xl p-6 space-y-4">
-              <Briefcase className="w-7 h-7 text-[#0055FF]" />
-              <h3 className="font-serif-museum italic text-2xl text-white">
-                Cotizaciones de Muralismo B2B
-              </h3>
-              <p className="text-xs text-zinc-400">
-                Consulta tus propuestas formales en PDF, cronogramas de ejecución y anticipos del
-                50%.
-              </p>
-              <Link
-                href="/servicios/murales"
-                className="inline-block font-mono-tech text-xs text-[#FFD000] hover:underline"
-              >
-                Crear Nueva Cotización Mural →
-              </Link>
-            </div>
-
-            <div className="gallery-glass rounded-3xl p-6 space-y-4">
-              <FileText className="w-7 h-7 text-[#FF5500]" />
-              <h3 className="font-serif-museum italic text-2xl text-white">
-                Facturas Electrónicas FEL & COA
-              </h3>
-              <p className="text-xs text-zinc-400">
-                Descarga tus comprobantes fiscales emitidos con tu NIT corporativo y certificados
-                IDAR.
-              </p>
-              <Link
-                href="/idar/JCCA-OL-2026-001"
-                className="inline-block font-mono-tech text-xs text-white hover:underline"
-              >
-                Ver Certificados COA →
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* ===================================================================
-            SECCIÓN D: WORKSPACE PARA DIRECTOR / GERENTE DE CATEGORÍA
-        ==================================================================== */}
-        {activeSection === 'workspace' && roleView === 'category_director' && (
-          <div className="gallery-glass rounded-[32px] p-8 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
-              <div>
-                <span className="font-mono-tech text-[10px] text-[#FFD000]">
-                  DIRECCIÓN EJECUTIVA POR DIVISIÓN
-                </span>
-                <h2 className="font-serif-museum italic text-3xl text-white mt-1">
-                  Supervisión de Categorías ArtiumLabs
-                </h2>
-              </div>
-              <Link
-                href="/admin"
-                className="px-5 py-2.5 rounded-full text-xs font-mono-tech bg-[#FF5500] text-black font-bold"
-              >
-                Ir a Admin General ERP
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              {[
-                {
-                  dept: 'Dirección de Galería & Curaduría',
-                  metric: '6 Obras en Revisión ISO',
-                  action: 'Aprobar Catálogo',
-                },
-                {
-                  dept: 'Dirección de Muralismo B2B',
-                  metric: '3 Cuadrillas Activas',
-                  action: 'Supervisar Avance',
-                },
-                {
-                  dept: 'Dirección de Academia',
-                  metric: '100% Docentes Acreditados',
-                  action: 'Validar Sílabos',
-                },
-                {
-                  dept: 'Dirección de Química & Taller',
-                  metric: 'Lote Luminóleo / Artiumflow',
-                  action: 'Control de Calidad',
-                },
-              ].map((d) => (
-                <div
-                  key={d.dept}
-                  className="p-5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3"
-                >
-                  <Layers className="w-5 h-5 text-[#0055FF]" />
-                  <h3 className="text-sm font-bold text-white">{d.dept}</h3>
-                  <p className="font-mono-tech text-xs text-[#00FF66]">{d.metric}</p>
                   <button
-                    type="button"
-                    onClick={() => showToast(`Panel de ${d.dept} sincronizado.`)}
-                    className="w-full py-2 rounded-xl text-xs bg-white/10 hover:bg-[#0055FF] text-white"
+                    type="submit"
+                    className="artium-cta-flame w-full py-3.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2"
                   >
-                    {d.action}
+                    <Plus className="w-4 h-4" />
+                    <span>Guardar Premio en la Obra</span>
                   </button>
-                </div>
-              ))}
-            </div>
+                </form>
+              </div>
+            )}
           </div>
         )}
 
         {/* ===================================================================
-            SECCIÓN E: EL MURO DEL ATELIER (FEED SOCIAL DE VIDEOS, FOTOS Y COMENTARIOS)
+            SECCIÓN 3: MURO DEL ATELIER (CON MIS PUBLICACIONES, REDES Y REPOSTEO)
         ==================================================================== */}
         {activeSection === 'atelier_wall' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            {/* Publicador de Videos y Fotos de Proceso */}
+            {/* Inputs ocultos para foto y video del muro */}
+            <input
+              ref={wallPhotoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleWallPhotoUpload(e)}
+              className="hidden"
+            />
+            <input
+              ref={wallVideoInputRef}
+              type="file"
+              accept="video/mp4,video/webm"
+              onChange={handleWallVideoUpload}
+              className="hidden"
+            />
+
+            {/* 5 Columnas: Publicador con Foto Real WebP o Video de YouTube/MP4 */}
             <form
               onSubmit={handlePublishWallPost}
               className="lg:col-span-5 gallery-glass rounded-[32px] p-6 sm:p-8 space-y-5 sticky top-24"
             >
               <h2 className="font-serif-museum italic text-3xl text-white">
-                Publicar en el Muro del Atelier
+                Publicar en el Muro
               </h2>
-              <p className="text-xs text-zinc-400 font-light">
-                Comparte videos cortos de tu proceso pictórico, tejido en telar, pruebas de grabado
-                o avances de clases para que coleccionistas y colegas interactúen contigo.
-              </p>
 
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => setNewPostMediaType('video')}
-                  className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 ${
-                    newPostMediaType === 'video'
-                      ? 'bg-[#FF5500] text-black'
-                      : 'bg-white/5 text-zinc-400'
-                  }`}
+                  onClick={() => wallPhotoInputRef.current?.click()}
+                  className="py-2.5 px-3 rounded-xl text-xs font-bold bg-[#0055FF] text-white flex items-center justify-center gap-2"
                 >
-                  <Video className="w-4 h-4" />
-                  <span>Subir Video de Proceso</span>
+                  <Camera className="w-4 h-4" />
+                  <span>Subir Foto (WebP)</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setNewPostMediaType('image')}
-                  className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 ${
-                    newPostMediaType === 'image'
-                      ? 'bg-[#0055FF] text-white'
-                      : 'bg-white/5 text-zinc-400'
-                  }`}
+                  onClick={() => wallVideoInputRef.current?.click()}
+                  className="py-2.5 px-3 rounded-xl text-xs font-bold bg-[#FF5500] text-black flex items-center justify-center gap-2"
                 >
-                  <Camera className="w-4 h-4" />
-                  <span>Subir Fotografía</span>
+                  <Video className="w-4 h-4" />
+                  <span>Subir Video MP4</span>
                 </button>
               </div>
+
+              <div>
+                <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
+                  O pega un enlace de YouTube / YouTube Shorts para embeber automáticamente:
+                </label>
+                <input
+                  type="url"
+                  value={newPostYoutubeUrl}
+                  onChange={(e) => setNewPostYoutubeUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  className="w-full rounded-xl bg-black/70 border border-white/15 px-3.5 py-2 text-xs text-white"
+                />
+              </div>
+
+              {newPostImagePreview && (
+                <div className="relative rounded-2xl overflow-hidden border border-white/15 h-40">
+                  <img
+                    src={newPostImagePreview}
+                    alt="Vista previa"
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setNewPostImagePreview(null)}
+                    className="absolute top-2 right-2 p-1.5 rounded-full bg-black/80 text-white"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
 
               <textarea
                 rows={4}
                 required
                 value={newPostCaption}
                 onChange={(e) => setNewPostCaption(e.target.value)}
-                placeholder="¿Qué estás creando hoy en tu taller?"
+                placeholder="Comparte tu avance de obra, reflexión técnica o exposición..."
                 className="w-full rounded-2xl bg-black/70 border border-white/15 p-4 text-xs text-white"
               />
 
@@ -1502,13 +2088,49 @@ export default function CreatorStudioEcosystemPage() {
                 type="submit"
                 className="artium-cta-flame w-full py-3.5 rounded-full text-xs font-bold uppercase tracking-wider"
               >
-                Publicar en el Muro
+                Publicar en Mi Muro y Comunidad
               </button>
             </form>
 
-            {/* Feed de Publicaciones con Comentarios en Vivo */}
+            {/* 7 Columnas: Pestañas (Comunidad | Mis Publicaciones | Compartidos en Mi Cuenta) */}
             <div className="lg:col-span-7 space-y-6">
-              {wallPosts.map((post) => (
+              <div className="flex flex-wrap gap-2 p-1.5 rounded-full bg-white/[0.04] border border-white/15">
+                <button
+                  type="button"
+                  onClick={() => setWallFilter('all')}
+                  className={`flex-1 py-2 px-4 rounded-full text-xs font-bold transition-all ${
+                    wallFilter === 'all'
+                      ? 'bg-[#0055FF] text-white'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  Comunidad ArtiumLabs ({wallPosts.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWallFilter('mine')}
+                  className={`flex-1 py-2 px-4 rounded-full text-xs font-bold transition-all ${
+                    wallFilter === 'mine'
+                      ? 'bg-[#FF5500] text-black'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  Mis Publicaciones ({wallPosts.filter((p) => p.authorId === 'me').length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWallFilter('shared')}
+                  className={`flex-1 py-2 px-4 rounded-full text-xs font-bold transition-all ${
+                    wallFilter === 'shared'
+                      ? 'bg-[#FFD000] text-black'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  En Mi Cuenta ({wallPosts.filter((p) => p.isSharedToMyAccount).length})
+                </button>
+              </div>
+
+              {filteredWallPosts.map((post) => (
                 <div
                   key={post.id}
                   className="gallery-glass rounded-[32px] overflow-hidden border border-white/15 space-y-4 p-6"
@@ -1536,43 +2158,95 @@ export default function CreatorStudioEcosystemPage() {
                     {post.caption}
                   </p>
 
-                  <div className="relative rounded-2xl overflow-hidden h-72 border border-white/10">
-                    <img
+                  {/* Renderizado de Video YouTube Embebido, Video Local o Imagen */}
+                  {post.youtubeEmbedId ? (
+                    <div className="rounded-2xl overflow-hidden border border-white/15 aspect-video">
+                      <iframe
+                        src={`https://www.youtube.com/embed/${post.youtubeEmbedId}`}
+                        title={post.caption}
+                        className="w-full h-full"
+                        allowFullScreen
+                      />
+                    </div>
+                  ) : post.mediaType === 'video' && post.mediaUrl.startsWith('blob:') ? (
+                    <video
                       src={post.mediaUrl}
-                      alt={post.caption}
-                      className="w-full h-full object-cover"
+                      controls
+                      className="w-full rounded-2xl max-h-80 bg-black"
                     />
-                    {post.mediaType === 'video' && (
-                      <div className="absolute top-3 left-3 neo-dock px-3 py-1 rounded-full text-[10px] font-mono-tech text-[#FFD000] flex items-center gap-1.5">
-                        <Video className="w-3.5 h-3.5" /> REEL DE TALLER HD
-                      </div>
-                    )}
-                  </div>
+                  ) : (
+                    <div className="relative rounded-2xl overflow-hidden h-72 border border-white/10">
+                      <img
+                        src={post.mediaUrl}
+                        alt={post.caption}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
 
-                  {/* Barra de Aplausos y Comentarios */}
-                  <div className="flex items-center gap-6 pt-2 text-xs text-zinc-300">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setWallPosts((prev) =>
-                          prev.map((p) =>
-                            p.id === post.id ? { ...p, likes: p.likes + 1 } : p
+                  {/* Barra de Aplausos, Compartir en Mi Cuenta y Compartir en Redes Sociales */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-zinc-300 border-t border-white/10">
+                    <div className="flex items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWallPosts((prev) =>
+                            prev.map((p) =>
+                              p.id === post.id ? { ...p, likes: p.likes + 1 } : p
+                            )
                           )
-                        )
-                      }
-                      className="flex items-center gap-1.5 hover:text-[#FF5500]"
-                    >
-                      <Heart className="w-4 h-4 text-[#FF5500]" />
-                      <span>{post.likes} Aplausos</span>
-                    </button>
-                    <span className="flex items-center gap-1.5">
-                      <MessageCircle className="w-4 h-4 text-[#0055FF]" />
-                      <span>{post.comments.length} Comentarios</span>
-                    </span>
+                        }
+                        className="flex items-center gap-1.5 hover:text-[#FF5500]"
+                      >
+                        <Heart className="w-4 h-4 text-[#FF5500]" />
+                        <span>{post.likes}</span>
+                      </button>
+
+                      <span className="flex items-center gap-1.5">
+                        <MessageCircle className="w-4 h-4 text-[#0055FF]" />
+                        <span>{post.comments.length}</span>
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleShareToMyAccount(post.id)}
+                        className={`flex items-center gap-1.5 px-3 py-1 rounded-full ${
+                          post.isSharedToMyAccount
+                            ? 'bg-[#00FF66]/20 text-[#00FF66]'
+                            : 'bg-white/5 text-zinc-300 hover:text-white'
+                        }`}
+                      >
+                        <Repeat className="w-3.5 h-3.5" />
+                        <span>
+                          {post.isSharedToMyAccount
+                            ? 'Compartido en Mi Cuenta'
+                            : 'Compartir en Mi Cuenta'}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Botones para compartir en Redes Externas */}
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleShareExternal(post, 'whatsapp')}
+                        className="px-3 py-1 rounded-full bg-[#00FF66]/15 text-[#00FF66] hover:bg-[#00FF66] hover:text-black font-mono-tech text-[10px] transition-all"
+                      >
+                        WhatsApp
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleShareExternal(post, 'copy')}
+                        className="px-3 py-1 rounded-full bg-white/10 hover:bg-[#0055FF] text-white font-mono-tech text-[10px] flex items-center gap-1 transition-all"
+                      >
+                        <Share2 className="w-3 h-3" />
+                        <span>Redes / Copiar Link</span>
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Lista de Comentarios */}
-                  <div className="space-y-2 pt-2 border-t border-white/10">
+                  {/* Comentarios */}
+                  <div className="space-y-2 pt-2">
                     {post.comments.map((c) => (
                       <div key={c.id} className="text-xs bg-white/[0.03] p-2.5 rounded-xl">
                         <strong className="text-[#FFD000]">{c.user}: </strong>
@@ -1590,7 +2264,7 @@ export default function CreatorStudioEcosystemPage() {
                             [post.id]: e.target.value,
                           }))
                         }
-                        placeholder="Escribe un comentario al autor..."
+                        placeholder="Escribe un comentario..."
                         className="flex-1 rounded-full bg-black/60 border border-white/15 px-4 py-2 text-xs text-white"
                       />
                       <button
@@ -1599,7 +2273,6 @@ export default function CreatorStudioEcosystemPage() {
                         className="px-4 py-2 rounded-full bg-[#0055FF] text-white text-xs font-bold flex items-center gap-1"
                       >
                         <Send className="w-3 h-3" />
-                        <span>Comentar</span>
                       </button>
                     </div>
                   </div>
@@ -1610,25 +2283,49 @@ export default function CreatorStudioEcosystemPage() {
         )}
 
         {/* ===================================================================
-            SECCIÓN F: CENTRO DE CUENTAS ARTIUM (ESTILO META ACCOUNTS CENTER)
+            SECCIÓN 4: CENTRO DE CUENTAS (PERFIL WEBP, MIS OBRAS, CLOUDFLARE/YOUTUBE & KYC)
         ==================================================================== */}
         {activeSection === 'meta_account_center' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            {/* 7 Columnas: Perfil Público, Identidad y Habilitación Opcional de Docencia RENAS */}
             <form
               onSubmit={(e) => void handleSaveIdentityCenter(e)}
               className="lg:col-span-7 gallery-glass rounded-[32px] p-6 sm:p-10 space-y-6"
             >
               <div className="border-b border-white/10 pb-4">
                 <span className="font-mono-tech text-[10px] uppercase tracking-widest text-[#FFD000]">
-                  ARTIUM ACCOUNTS CENTER • IDENTIDAD, PRIVILEGIOS Y SEGURIDAD
+                  CONFIGURACIÓN INTEGRAL DE PERFIL Y CONECTORES MULTIMEDIA
                 </span>
                 <h2 className="font-serif-museum italic text-3xl text-white mt-1">
-                  Configuración Central de tu Cuenta
+                  Centro de Cuentas
                 </h2>
               </div>
 
-              {/* Foto de Perfil Configurable */}
+              {/* Subida y Optimización de Fotografía de Perfil */}
+              <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <img
+                    src={avatarUrl}
+                    alt={profileName}
+                    className="w-16 h-16 rounded-2xl object-cover border border-[#FFD000]"
+                  />
+                  <div>
+                    <p className="text-xs font-bold text-white">Fotografía de Perfil Oficial</p>
+                    <p className="text-[11px] text-zinc-400">
+                      El sistema comprime y convierte tu foto a WebP ligero automáticamente para
+                      guardarla en la base de datos.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => avatarFileInputRef.current?.click()}
+                  className="px-4 py-2.5 rounded-full text-xs font-bold bg-[#0055FF] text-white shrink-0 flex items-center gap-2"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Subir Foto desde Dispositivo</span>
+                </button>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-mono-tech text-[10px] uppercase text-zinc-400 mb-1">
@@ -1643,19 +2340,58 @@ export default function CreatorStudioEcosystemPage() {
                 </div>
                 <div>
                   <label className="block font-mono-tech text-[10px] uppercase text-zinc-400 mb-1">
-                    URL de tu Fotografía de Perfil
+                    Código IDAR (4 Letras)
                   </label>
                   <input
-                    type="url"
-                    value={avatarUrl}
-                    onChange={(e) => setAvatarUrl(e.target.value)}
-                    className="w-full rounded-xl bg-black/70 border border-white/15 px-3.5 py-2.5 text-xs text-[#FFD000]"
+                    type="text"
+                    maxLength={4}
+                    value={profileCode}
+                    onChange={(e) => setProfileCode(e.target.value.toUpperCase())}
+                    className="w-full rounded-xl bg-black/70 border border-white/15 px-3.5 py-2.5 font-mono-tech text-xs text-[#FFD000]"
                   />
                 </div>
               </div>
 
-              {/* Datos de Identidad para Contratos y Pagos */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/10">
+              {/* Conectores Cloudflare R2/Images y YouTube API para Videos e Imágenes de Blogs/Obras */}
+              <div className="p-5 rounded-2xl bg-black/60 border border-white/10 space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-tech text-[10px] uppercase text-[#00FF66] flex items-center gap-1.5">
+                    <Cloud className="w-4 h-4 text-[#0055FF]" />
+                    CONECTORES MULTIMEDIA (CLOUDFLARE & YOUTUBE AUTO-EMBED)
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
+                      Dominio / Bucket Cloudflare Images o R2
+                    </label>
+                    <input
+                      type="text"
+                      value={cloudflareCdnUrl}
+                      onChange={(e) => setCloudflareCdnUrl(e.target.value)}
+                      className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
+                      Canal / Llave YouTube Data API v3
+                    </label>
+                    <input
+                      type="text"
+                      value={youtubeApiKey || youtubeChannelHandle}
+                      onChange={(e) => {
+                        setYoutubeApiKey(e.target.value);
+                        setYoutubeChannelHandle(e.target.value);
+                      }}
+                      placeholder="AIzaSy... o @TuCanalYouTube"
+                      className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-xs text-[#FFD000]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Datos de Identidad y Habilitación Opcional Docente RENAS */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-mono-tech text-[10px] uppercase text-zinc-400 mb-1">
                     CUI / DPI Guatemala (13 Dígitos)
@@ -1670,7 +2406,7 @@ export default function CreatorStudioEcosystemPage() {
                 </div>
                 <div>
                   <label className="block font-mono-tech text-[10px] uppercase text-zinc-400 mb-1">
-                    NIT para Liquidaciones Bancarias
+                    NIT Tributario
                   </label>
                   <input
                     type="text"
@@ -1681,19 +2417,12 @@ export default function CreatorStudioEcosystemPage() {
                 </div>
               </div>
 
-              {/* EXTENSIÓN OPCIONAL DE DOCENCIA (EL SELLO RENAS SOLO APARECE SI ELIGE SER DOCENTE) */}
-              <div className="p-5 rounded-2xl bg-[#0055FF]/15 border border-[#0055FF]/40 space-y-3">
+              <div className="p-4 rounded-2xl bg-[#0055FF]/15 border border-[#0055FF]/40 space-y-2">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-bold text-white flex items-center gap-2">
-                      <GraduationCap className="w-4 h-4 text-[#FFD000]" />
-                      Habilitar Privilegios de Docente en Academia ArtiumLabs
-                    </p>
-                    <p className="text-[11px] text-zinc-300 font-light mt-0.5">
-                      Activa esta opción únicamente si deseas impartir talleres sabatinos u online y
-                      calificar alumnos.
-                    </p>
-                  </div>
+                  <span className="text-xs font-bold text-white flex items-center gap-2">
+                    <GraduationCap className="w-4 h-4 text-[#FFD000]" />
+                    Postularme como Docente en Academia (Habilita requisito RENAS)
+                  </span>
                   <input
                     type="checkbox"
                     checked={teacherModeEnabled}
@@ -1701,32 +2430,25 @@ export default function CreatorStudioEcosystemPage() {
                     className="w-4 h-4 accent-[#FFD000]"
                   />
                 </div>
-
                 {teacherModeEnabled && (
-                  <div className="pt-3 border-t border-white/10 space-y-2">
-                    <label className="block font-mono-tech text-[10px] text-[#00FF66]">
-                      CERTIFICADO RENAS VIGENTE (EXCLUSIVO PARA DOCENTES) *
-                    </label>
-                    <input
-                      type="text"
-                      value={renasCertificateFile}
-                      onChange={(e) => setRenasCertificateFile(e.target.value)}
-                      className="w-full rounded-xl bg-black/70 border border-white/20 px-3.5 py-2 text-xs font-mono-tech text-white"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    value={renasCertificateFile}
+                    onChange={(e) => setRenasCertificateFile(e.target.value)}
+                    className="w-full rounded-xl bg-black/70 border border-white/20 px-3 py-2 text-xs font-mono-tech text-[#00FF66]"
+                  />
                 )}
               </div>
 
-              {/* Lienzo de Firma Autógrafa */}
               <div className="space-y-2">
                 <label className="font-mono-tech text-[10px] uppercase text-[#FFD000] flex items-center gap-1.5">
                   <PenTool className="w-3.5 h-3.5" />
-                  Tu Firma Autógrafa para Certificados de Autenticidad (COA)
+                  Firma Autógrafa Oficial para Certificados COA
                 </label>
                 <canvas
                   ref={canvasRef}
                   width={540}
-                  height={130}
+                  height={120}
                   onMouseDown={startDrawing}
                   onMouseMove={drawMove}
                   onMouseUp={stopDrawing}
@@ -1734,7 +2456,7 @@ export default function CreatorStudioEcosystemPage() {
                   onTouchStart={startDrawing}
                   onTouchMove={drawMove}
                   onTouchEnd={stopDrawing}
-                  className="w-full h-32 rounded-2xl bg-black/80 border border-dashed border-white/25 cursor-crosshair touch-none"
+                  className="w-full h-28 rounded-2xl bg-black/80 border border-dashed border-white/25 cursor-crosshair touch-none"
                 />
               </div>
 
@@ -1742,50 +2464,121 @@ export default function CreatorStudioEcosystemPage() {
                 type="submit"
                 className="artium-cta-flame w-full py-4 rounded-full text-xs font-bold uppercase tracking-wider"
               >
-                Guardar Configuración en Centro de Cuentas
+                Guardar Cambios en Centro de Cuentas
               </button>
             </form>
 
-            {/* 5 Columnas: Estadísticas, Nivel de Comisión y Privilegios Activos */}
-            <div className="lg:col-span-5 gallery-glass rounded-[32px] p-6 sm:p-8 space-y-6">
-              <h3 className="font-serif-museum italic text-3xl text-white">
-                Tus Estadísticas & Privilegios
-              </h3>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10">
-                  <span className="font-mono-tech text-[10px] text-zinc-400 block">
-                    OBRAS VENDIDAS
-                  </span>
-                  <span className="font-neo-display text-2xl font-bold text-[#00FF66]">
-                    {completedSalesCount}
-                  </span>
+            {/* 5 Columnas: Mis Obras Registradas dentro de mi Perfil + Estadísticas */}
+            <div className="lg:col-span-5 space-y-6">
+              <div className="gallery-glass rounded-[32px] p-6 sm:p-8 space-y-5">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-serif-museum italic text-2xl text-white">
+                    Obras en Mi Perfil ({myWorks.length})
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection('premios_catalogo')}
+                    className="text-xs font-mono-tech text-[#FFD000] hover:underline"
+                  >
+                    Gestionar Premios →
+                  </button>
                 </div>
-                <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10">
-                  <span className="font-mono-tech text-[10px] text-zinc-400 block">
-                    COMISIÓN PREFERENCIAL
-                  </span>
-                  <span className="font-neo-display text-2xl font-bold text-[#FFD000]">
-                    {isLoyalty10Percent ? '10%' : '15%'}
-                  </span>
-                </div>
-              </div>
 
-              <div className="p-5 rounded-2xl bg-black/60 border border-white/10 space-y-2 text-xs">
-                <p className="font-bold text-white flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-[#00FF66]" />
-                  Privacidad de Bóveda Activa
-                </p>
-                <p className="text-zinc-400 font-light">
-                  Tus documentos personales están resguardados bajo cifrado privado.
-                  {signedUrlCountdown > 0 && (
-                    <span className="block font-mono-tech text-[#00FF66] mt-1">
-                      Enlace de verificación temporal activo: {signedUrlCountdown}s
-                    </span>
-                  )}
-                </p>
+                <div className="space-y-3">
+                  {myWorks.map((w) => (
+                    <div
+                      key={w.id}
+                      className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={w.primaryImageUrl}
+                          alt={w.title}
+                          className="w-12 h-12 rounded-xl object-cover"
+                        />
+                        <div>
+                          <p className="text-xs font-bold text-white">{w.title}</p>
+                          <p className="font-mono-tech text-[10px] text-[#00FF66]">
+                            {w.idarCode} • {w.awards.length} premios
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedWorkForAwardsId(w.id);
+                          setActiveSection('premios_catalogo');
+                        }}
+                        className="px-3 py-1.5 rounded-full text-[10px] font-mono-tech bg-[#FFD000]/20 text-[#FFD000] hover:bg-[#FFD000] hover:text-black"
+                      >
+                        + Premios
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Resto de Vistas por Rol (Docente, Empresa, Director) */}
+        {activeSection === 'workspace' && roleView === 'teacher' && (
+          <div className="gallery-glass rounded-[32px] p-8 space-y-6">
+            <h2 className="font-serif-museum italic text-3xl text-white">
+              Consola Docente Conectada a Academia
+            </h2>
+            <p className="text-xs text-zinc-300">
+              Califica entregas de tus alumnos de sábado en Cobán y cursos online.
+            </p>
+            <Link
+              href="/academia"
+              className="artium-cta-flame inline-block px-6 py-3 rounded-full text-xs font-bold"
+            >
+              Ir a Academia ArtiumLabs
+            </Link>
+          </div>
+        )}
+
+        {activeSection === 'workspace' && roleView === 'enterprise_buyer' && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="gallery-glass rounded-3xl p-6 space-y-3">
+              <Package className="w-6 h-6 text-[#FFD000]" />
+              <h3 className="font-serif-museum italic text-2xl text-white">Mis Adquisiciones</h3>
+              <Link href="/boveda" className="text-xs font-mono-tech text-[#00FF66] block">
+                Abrir Mi Bóveda Patrimonial →
+              </Link>
+            </div>
+            <div className="gallery-glass rounded-3xl p-6 space-y-3">
+              <Briefcase className="w-6 h-6 text-[#0055FF]" />
+              <h3 className="font-serif-museum italic text-2xl text-white">Cotizaciones B2B</h3>
+              <Link
+                href="/servicios/murales"
+                className="text-xs font-mono-tech text-[#FFD000] block"
+              >
+                Ver Cotizador de Muralismo →
+              </Link>
+            </div>
+            <div className="gallery-glass rounded-3xl p-6 space-y-3">
+              <FileText className="w-6 h-6 text-[#FF5500]" />
+              <h3 className="font-serif-museum italic text-2xl text-white">Certificados COA</h3>
+              <Link
+                href="/idar/JCCA-OL-2026-001"
+                className="text-xs font-mono-tech text-white block"
+              >
+                Descargar Certificados →
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {activeSection === 'workspace' && roleView === 'category_director' && (
+          <div className="gallery-glass rounded-[32px] p-8 space-y-4">
+            <h2 className="font-serif-museum italic text-3xl text-white">
+              Dirección Ejecutiva de Categorías
+            </h2>
+            <p className="text-xs text-zinc-300">
+              Supervisa curaduría de obras, cuadrillas de muralismo, academia y lotes químicos.
+            </p>
           </div>
         )}
       </main>
