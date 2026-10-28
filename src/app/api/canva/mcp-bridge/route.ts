@@ -52,7 +52,6 @@ export async function GET(request: NextRequest) {
 
   const cookieStore = await cookies();
 
-  // CASO A: Si Canva nos regresa con un error de OAuth
   if (oauthError) {
     return NextResponse.redirect(
       `${origin}/herramientas/canva-ai?error=${encodeURIComponent(
@@ -61,7 +60,6 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // CASO B: Si el usuario hizo clic en "Autorizar Mi Cuenta de Canva" (?action=auth)
   if (action === 'auth') {
     const clientId =
       request.nextUrl.searchParams.get('client_id')?.trim() ||
@@ -132,7 +130,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(canvaAuthUrl.toString());
   }
 
-  // CASO C: Si Canva redirige de vuelta con ?code=... (Callback OAuth unificado)
   if (oauthCode) {
     const codeVerifier = cookieStore.get('canva_code_verifier')?.value;
     const clientId =
@@ -205,7 +202,6 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // CASO D: Consulta normal de estado
   const hasCanvaToken = Boolean(cookieStore.get('canva_access_token')?.value);
   return NextResponse.json({
     ok: true,
@@ -220,7 +216,7 @@ export async function GET(request: NextRequest) {
 }
 
 // ============================================================================
-// POST: Lee Documentos Adjuntos (PDF/TXT/Imágenes) + Genera Diapositivas con Gemini + Crea en Canva
+// POST: Motor Gemini 3.8 Flash + Cascada Inteligente de Modelos + Canva API
 // ============================================================================
 export async function POST(request: NextRequest) {
   try {
@@ -252,7 +248,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Prioriza las claves pegadas en pantalla o usa las de Vercel Environment Variables
     const key1 = body.customKeys?.geminiKey1?.trim() || process.env.GEMINI_API_KEY || '';
     const key2 = body.customKeys?.geminiKey2?.trim() || process.env.GEMINI_API_KEY_2 || '';
 
@@ -272,7 +267,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Construir partes multimodales para Gemini (Texto + PDFs + Imágenes + Documentos de texto)
     const userParts: Record<string, unknown>[] = [];
 
     for (const doc of uploadedDocs) {
@@ -313,51 +307,69 @@ Responde ÚNICAMENTE con un objeto JSON válido (sin markdown \`\`\`json) con es
   ]
 }`;
 
+    // Cascada priorizando gemini-3.8-flash y sus sucesores/alternativas
+    const modelsToTry = [
+      'gemini-3.8-flash',
+      'gemini-3.6-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-3-flash-preview',
+      'gemini-2.5-flash',
+    ];
+
     let usedKeySlot = '';
     let presentation: GeneratedPresentationPayload | null = null;
     let lastError = 'Error al contactar Gemini API';
 
-    for (const item of keys) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${item.key}`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: systemPrompt }],
-          },
-          contents: [
-            {
-              role: 'user',
-              parts: userParts,
+    outerLoop: for (const item of keys) {
+      for (const modelName of modelsToTry) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${item.key}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemPrompt }],
             },
-          ],
-          generationConfig: {
-            temperature: 0.65,
-            responseMimeType: 'application/json',
-          },
-        }),
-      });
+            contents: [
+              {
+                role: 'user',
+                parts: userParts,
+              },
+            ],
+            generationConfig: {
+              temperature: 0.65,
+              responseMimeType: 'application/json',
+            },
+          }),
+        });
 
-      const data = (await res.json()) as GeminiCandidateResponse;
-      if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
-        const rawText = data.candidates[0].content.parts[0].text.trim();
-        const cleaned = rawText
-          .replace(/^```json\s*/i, '')
-          .replace(/```$/i, '')
-          .trim();
-        presentation = JSON.parse(cleaned) as GeneratedPresentationPayload;
-        usedKeySlot = item.slot;
-        break;
+        const data = (await res.json()) as GeminiCandidateResponse;
+        if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+          const rawText = data.candidates[0].content.parts[0].text.trim();
+          const cleaned = rawText
+            .replace(/^```json\s*/i, '')
+            .replace(/```$/i, '')
+            .trim();
+          presentation = JSON.parse(cleaned) as GeneratedPresentationPayload;
+          usedKeySlot = `${item.slot} • ${modelName}`;
+          break outerLoop;
+        }
+
+        const errMsg = data.error?.message ?? `HTTP ${res.status}`;
+        lastError = errMsg;
+
+        // Si Google sugiere explícitamente un nuevo nombre de modelo en el mensaje de error, añadirlo al vuelo
+        const suggestedMatch = errMsg.match(/models\/(gemini-[a-z0-9.-]+)/i);
+        if (suggestedMatch?.[1] && !modelsToTry.includes(suggestedMatch[1])) {
+          modelsToTry.push(suggestedMatch[1]);
+        }
       }
-      lastError = data.error?.message ?? `HTTP ${res.status}`;
     }
 
     if (!presentation) {
       return NextResponse.json({ ok: false, error: lastError }, { status: 500 });
     }
 
-    // Si hay sesión OAuth de Canva activa, crear el archivo de Presentación 16:9 en Canva
     const cookieStore = await cookies();
     const canvaAccessToken = cookieStore.get('canva_access_token')?.value;
 
@@ -370,8 +382,8 @@ Responde ÚNICAMENTE con un objeto JSON válido (sin markdown \`\`\`json) con es
 
     let canvaMessage =
       uploadedDocs.length > 0
-        ? `Gemini leyó tus ${uploadedDocs.length} documento(s) y redactó las ${presentation.slides.length} diapositivas.`
-        : `Gemini redactó las ${presentation.slides.length} diapositivas.`;
+        ? `Gemini 3.8 Flash leyó tus ${uploadedDocs.length} documento(s) y redactó las ${presentation.slides.length} diapositivas.`
+        : `Gemini 3.8 Flash redactó las ${presentation.slides.length} diapositivas.`;
 
     if (canvaAccessToken) {
       try {
@@ -406,10 +418,10 @@ Responde ÚNICAMENTE con un objeto JSON válido (sin markdown \`\`\`json) con es
             viewUrl: canvaJson.design.urls?.view_url ?? 'https://www.canva.com',
           };
           canvaMessage =
-            '¡Presentación creada directamente en tu cuenta de Canva con base en tus documentos e instrucciones!';
+            '¡Presentación creada directamente en tu cuenta de Canva con Gemini 3.8 Flash!';
         }
       } catch {
-        // Mantiene diapositivas generadas
+        // Conserva diapositivas generadas
       }
     }
 
