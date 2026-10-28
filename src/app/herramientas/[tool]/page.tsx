@@ -17,23 +17,94 @@ import {
   FlaskConical,
   Compass,
   Calculator,
-  FileText,
   Volume2,
   Code2,
-  Layers,
   Lock,
   Unlock,
   Upload,
+  Sparkles,
+  Send,
+  ExternalLink,
+  Copy,
+  Key,
+  Layers,
+  AlertTriangle,
+  RefreshCw,
 } from 'lucide-react';
+
+interface SlideItem {
+  slideNumber: number;
+  title: string;
+  subtitle: string;
+  bulletPoints: string[];
+  visualDirection: string;
+  speakerNotes: string;
+}
+
+interface BridgeStatus {
+  geminiKey1Configured: boolean;
+  geminiKey2Configured: boolean;
+  canvaClientIdConfigured: boolean;
+  canvaClientSecretConfigured: boolean;
+  canvaOAuthConnected: boolean;
+}
 
 export default function InteractiveToolWorkspacePage() {
   const params = useParams<{ tool: string }>();
-  const toolSlug = (params?.tool ?? 'camara-lucida').toLowerCase();
+  const toolSlug = (params?.tool ?? 'canva-ai').toLowerCase();
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // =========================================================================
-  // 1. ESTADO CÁMARA LÚCIDA WEBRTC & ARTIUM MAPPER AR (CON LIMPIEZA DE MEMORIA)
+  // ESTADO ESPECIAL: CREADOR DE PRESENTACIONES EN CANVA POR TEXTO (GEMINI AI)
+  // =========================================================================
+  const [bridgeStatus, setBridgeStatus] = useState<BridgeStatus>({
+    geminiKey1Configured: false,
+    geminiKey2Configured: false,
+    canvaClientIdConfigured: false,
+    canvaClientSecretConfigured: false,
+    canvaOAuthConnected: false,
+  });
+  const [callbackUrl, setCallbackUrl] = useState<string>(
+    'https://artiumlabs-web.vercel.app/api/canva/callback'
+  );
+  const [presentationPrompt, setPresentationPrompt] = useState<string>(
+    'Créame una presentación comercial sobre nuestro servicio de Muralismo Monumental B2B en Cobán, explicando los 4 planes, el caso de éxito de El Peñascal (40.04 m²), la química Artiumflow y cómo reservar con el 50% de anticipo.'
+  );
+  const [slidesCount, setSlidesCount] = useState<number>(6);
+  const [styleTone, setStyleTone] = useState<string>(
+    'Ejecutivo B2B & Galería de Lujo (Paleta Obsidiana, Azul Eléctrico y Oro)'
+  );
+  const [isGeneratingSlides, setIsGeneratingSlides] = useState<boolean>(false);
+  const [usedKeySlot, setUsedKeySlot] = useState<string | null>(null);
+  const [canvaStatusMsg, setCanvaStatusMsg] = useState<string | null>(null);
+  const [createdCanvaDesign, setCreatedCanvaDesign] = useState<{
+    id: string;
+    title: string;
+    editUrl: string;
+    viewUrl: string;
+  } | null>(null);
+  const [generatedPresentation, setGeneratedPresentation] = useState<{
+    presentationTitle: string;
+    slides: SlideItem[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setCallbackUrl(`${window.location.origin}/api/canva/callback`);
+    }
+    if (toolSlug === 'canva-ai') {
+      void fetch('/api/canva/mcp-bridge')
+        .then((r) => r.json())
+        .then((d: { ok?: boolean; status?: BridgeStatus }) => {
+          if (d.ok && d.status) setBridgeStatus(d.status);
+        })
+        .catch(() => undefined);
+    }
+  }, [toolSlug]);
+
+  // =========================================================================
+  // ESTADO CÁMARA LÚCIDA WEBRTC & ARTIUM MAPPER AR
   // =========================================================================
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -50,7 +121,6 @@ export default function InteractiveToolWorkspacePage() {
   const [keystoneScale, setKeystoneScale] = useState<number>(100);
   const [canvasLocked, setCanvasLocked] = useState<boolean>(false);
 
-  // Limpieza obligatoria de memoria WebRTC al desmontar
   useEffect(() => {
     return () => {
       if (streamRef.current) {
@@ -90,7 +160,7 @@ export default function InteractiveToolWorkspacePage() {
   };
 
   // =========================================================================
-  // 2. ESTADO CONTRATOS LEGALES GUATEMALA (DECRETO 33-98 + CUI 13 DÍGITOS)
+  // ESTADO CONTRATOS LEGALES GUATEMALA (DECRETO 33-98)
   // =========================================================================
   const [contractType, setContractType] = useState<
     'obra_encargo' | 'comision_mural' | 'cesion_licencia'
@@ -109,11 +179,11 @@ export default function InteractiveToolWorkspacePage() {
   const [contractDeliveryDays, setContractDeliveryDays] = useState<number>(15);
 
   // =========================================================================
-  // 3. ESTADO MIXELAB PRO / COTIZADOR / COMPOSICIÓN / NARRATOR / CODE GALLERY
+  // ESTADO MIXELAB / COTIZADOR / COMPOSICIÓN / NARRATOR / CODE GALLERY
   // =========================================================================
   const [canvasW, setCanvasW] = useState<number>(80);
   const [canvasH, setCanvasH] = useState<number>(100);
-  const [careerIndex, setCareerIndex] = useState<number>(1.4);
+  const [careerIndex] = useState<number>(1.4);
   const [hoursWorked, setHoursWorked] = useState<number>(28);
   const [materialsCostGtq, setMaterialsCostGtq] = useState<number>(480);
   const [goldenOverlayType, setGoldenOverlayType] = useState<
@@ -122,13 +192,66 @@ export default function InteractiveToolWorkspacePage() {
   const [narratorTheme, setNarratorTheme] = useState<string>(
     'La neblina matinal sobre las montañas de Alta Verapaz como metáfora de la memoria.'
   );
-  const [narratorTone, setNarratorTone] = useState<'museo' | 'poetico' | 'manifiesto'>(
-    'museo'
-  );
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     window.setTimeout(() => setToastMessage(null), 4500);
+  };
+
+  const handleGenerateCanvaPresentation = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!presentationPrompt.trim()) {
+      showToast('Escribe por texto el tema de la presentación que deseas crear.');
+      return;
+    }
+
+    setIsGeneratingSlides(true);
+    try {
+      const res = await fetch('/api/canva/mcp-bridge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: presentationPrompt,
+          slidesCount,
+          styleTone,
+        }),
+      });
+
+      const data = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        usedKeySlot?: string;
+        canvaMessage?: string;
+        canvaDesign?: { id: string; title: string; editUrl: string; viewUrl: string } | null;
+        presentation?: { presentationTitle: string; slides: SlideItem[] };
+      };
+
+      if (!res.ok || !data.ok) {
+        showToast(data.error ?? 'Error al generar la presentación con Gemini.');
+      } else {
+        setUsedKeySlot(data.usedKeySlot ?? null);
+        setCanvaStatusMsg(data.canvaMessage ?? null);
+        setCreatedCanvaDesign(data.canvaDesign ?? null);
+        setGeneratedPresentation(data.presentation ?? null);
+        showToast('¡Presentación generada con éxito por Gemini AI + Canva!');
+      }
+    } catch {
+      showToast('Error de red al conectar con el puente Gemini + Canva.');
+    } finally {
+      setIsGeneratingSlides(false);
+    }
+  };
+
+  const handleCopySlideText = async (slide: SlideItem) => {
+    const text = `${slide.title}\n${slide.subtitle}\n\n${slide.bulletPoints
+      .map((b) => `• ${b}`)
+      .join('\n')}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(`Diapositiva ${slide.slideNumber} copiada al portapapeles.`);
+    } catch {
+      showToast('Lista para copiar.');
+    }
   };
 
   const handleOverlayFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -139,7 +262,6 @@ export default function InteractiveToolWorkspacePage() {
     showToast('Boceto cargado en el visor óptico.');
   };
 
-  // Cálculo del Cotizador Paramétrico de Obra
   const parametricValuation = useMemo(() => {
     const areaCm2 = canvasW * canvasH;
     const areaBaseGtq = Math.round(areaCm2 * 0.35 * careerIndex);
@@ -155,7 +277,6 @@ export default function InteractiveToolWorkspacePage() {
     };
   }, [canvasW, canvasH, careerIndex, hoursWorked, materialsCostGtq]);
 
-  // Exportar Contrato Legal GT en PDF de 1 Hoja + Guardar Lead en Supabase
   const handleExportLegalContractPdf = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!GUATEMALA_CUI_REGEX.test(artistCui.trim())) {
@@ -218,26 +339,25 @@ export default function InteractiveToolWorkspacePage() {
         <AdaptiveNavbar />
 
         <main className="relative z-10 pt-28 sm:pt-32 pb-24 px-4 sm:px-8 max-w-7xl mx-auto space-y-10">
-          {/* Navegación Rápida entre las 8 Herramientas */}
+          {/* Barra Superior de Navegación de Herramientas */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
             <Link
               href="/herramientas"
               className="inline-flex items-center gap-2 text-xs font-mono-tech text-zinc-400 hover:text-white"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Volver a las 8 Herramientas del Atelier</span>
+              <span>Volver a las Herramientas del Atelier</span>
             </Link>
 
             <div className="flex flex-wrap gap-1.5">
               {[
+                { slug: 'canva-ai', label: '✨ Canva + Gemini (Presentaciones)' },
                 { slug: 'camara-lucida', label: 'Cámara Lúcida' },
                 { slug: 'artium-mapper', label: 'MuralMapper AR' },
                 { slug: 'mixelab', label: 'Mixelab Pro' },
                 { slug: 'composicion', label: 'Proporción Áurea' },
                 { slug: 'cotizador', label: 'Cotizador Obra' },
                 { slug: 'contratos', label: 'Contratos GT' },
-                { slug: 'narrator', label: 'Narrator IA' },
-                { slug: 'code-gallery', label: 'Code Gallery' },
               ].map((t) => (
                 <Link
                   key={t.slug}
@@ -255,11 +375,313 @@ export default function InteractiveToolWorkspacePage() {
           </div>
 
           {/* =================================================================
-              HERRAMIENTA 1 & 2: CÁMARA LÚCIDA v21.1 Y MURALMAPPER AR WEBXR
+              ESTUDIO CREADOR DE PRESENTACIONES EN CANVA POR TEXTO (GEMINI AI)
+          ================================================================== */}
+          {toolSlug === 'canva-ai' && (
+            <div className="space-y-10">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                {/* 7 Columnas: Redactor de Presentaciones por Texto */}
+                <form
+                  onSubmit={(e) => void handleGenerateCanvaPresentation(e)}
+                  className="lg:col-span-7 gallery-glass rounded-[32px] p-6 sm:p-10 space-y-6 border border-[#FFD000]/40"
+                >
+                  <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                    <div>
+                      <span className="font-mono-tech text-[10px] uppercase tracking-widest text-[#00FF66]">
+                        PUENTE GOOGLE AI STUDIO (GEMINI 2.5) ◄──► CANVA PRESENTATIONS
+                      </span>
+                      <h1 className="font-serif-museum italic text-3xl sm:text-4xl text-white mt-1">
+                        Crear Presentación en Canva por Texto
+                      </h1>
+                    </div>
+                    <Sparkles className="w-7 h-7 text-[#FFD000]" />
+                  </div>
+
+                  {/* Plantillas Rápidas de Texto */}
+                  <div className="space-y-1.5">
+                    <span className="font-mono-tech text-[10px] text-zinc-400 uppercase block">
+                      Ideas rápidas (Haz clic para cargar o escribe la tuya abajo):
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        'Presentación B2B de Muralismo Monumental ArtiumLabs para Hoteles y Municipalidades',
+                        'Presentación para Padres de Familia: Academia de Arte Sabatina en Cobán con Sello RENAS',
+                        'Dossier de Coleccionista: Certificación Criptográfica NFC IDAR y Obras Disponibles',
+                        'Catálogo Técnico de Química Artística: Luminóleo (Óleo) y Artiumflow (Acrílico)',
+                      ].map((idea) => (
+                        <button
+                          key={idea}
+                          type="button"
+                          onClick={() => setPresentationPrompt(idea)}
+                          className="text-left px-3 py-1.5 rounded-xl text-[11px] bg-white/[0.04] hover:bg-[#0055FF]/30 border border-white/10 text-zinc-200"
+                        >
+                          {idea}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-mono-tech text-[11px] uppercase text-[#FFD000] mb-2">
+                      Describe por texto de qué quieres tu presentación *
+                    </label>
+                    <textarea
+                      rows={4}
+                      required
+                      value={presentationPrompt}
+                      onChange={(e) => setPresentationPrompt(e.target.value)}
+                      placeholder="Ej. Quiero una presentación de 8 diapositivas para vender un mural en un restaurante turístico de Cobán..."
+                      className="w-full rounded-2xl bg-black/80 border border-white/20 p-4 text-sm text-white leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-mono-tech text-[10px] uppercase text-zinc-400 mb-1.5">
+                        Número de Diapositivas
+                      </label>
+                      <select
+                        value={slidesCount}
+                        onChange={(e) => setSlidesCount(Number(e.target.value))}
+                        className="w-full rounded-xl bg-black/80 border border-white/15 px-3.5 py-3 text-xs text-white"
+                      >
+                        <option value={5}>5 Diapositivas (Pitch Rápido)</option>
+                        <option value={6}>6 Diapositivas (Ejecutiva Estándar)</option>
+                        <option value={8}>8 Diapositivas (Dossier Comercial Completo)</option>
+                        <option value={10}>10 Diapositivas (Exposición Magistral)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block font-mono-tech text-[10px] uppercase text-zinc-400 mb-1.5">
+                        Estilo Visual y Narrativo
+                      </label>
+                      <select
+                        value={styleTone}
+                        onChange={(e) => setStyleTone(e.target.value)}
+                        className="w-full rounded-xl bg-black/80 border border-white/15 px-3.5 py-3 text-xs text-white"
+                      >
+                        <option value="Ejecutivo B2B & Galería de Lujo">
+                          Ejecutivo B2B & Galería de Lujo
+                        </option>
+                        <option value="Curatorial de Museo & Alta Plástica">
+                          Curatorial de Museo & Alta Plástica
+                        </option>
+                        <option value="Educativo & Cercano para Familias">
+                          Educativo & Cercano (Academia)
+                        </option>
+                        <option value="Científico & Laboratorio Químico">
+                          Científico & Laboratorio Mixelab
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isGeneratingSlides}
+                    className="artium-cta-flame w-full py-4 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2.5"
+                  >
+                    {isGeneratingSlides ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>
+                          Gemini redactando {slidesCount} diapositivas y creando archivo en Canva...
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4" />
+                        <span>Generar Presentación con Gemini y Crear en Canva</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+
+                {/* 5 Columnas: Estado de Conexión de tus 4 Claves y Botón OAuth de Canva */}
+                <div className="lg:col-span-5 gallery-glass rounded-[32px] p-6 sm:p-8 space-y-5 border border-[#0055FF]/40">
+                  <h2 className="font-serif-museum italic text-2xl text-white">
+                    Estado del Puente (Gemini + Canva)
+                  </h2>
+
+                  <div className="space-y-2 text-xs">
+                    {[
+                      {
+                        label: 'GEMINI_API_KEY (Clave 1 en Vercel)',
+                        ok: bridgeStatus.geminiKey1Configured,
+                      },
+                      {
+                        label: 'GEMINI_API_KEY_2 (Clave 2 Respaldo)',
+                        ok: bridgeStatus.geminiKey2Configured,
+                      },
+                      {
+                        label: 'CANVA_CLIENT_ID (En Vercel)',
+                        ok: bridgeStatus.canvaClientIdConfigured,
+                      },
+                      {
+                        label: 'CANVA_CLIENT_SECRET (En Vercel)',
+                        ok: bridgeStatus.canvaClientSecretConfigured,
+                      },
+                      {
+                        label: 'Cuenta de Canva Autorizada',
+                        ok: bridgeStatus.canvaOAuthConnected,
+                      },
+                    ].map((st) => (
+                      <div
+                        key={st.label}
+                        className="p-3 rounded-xl bg-black/60 border border-white/10 flex items-center justify-between"
+                      >
+                        <span className="font-mono-tech text-[11px] text-zinc-200">{st.label}</span>
+                        {st.ok ? (
+                          <span className="font-mono-tech text-[10px] text-[#00FF66] flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> LISTA
+                          </span>
+                        ) : (
+                          <span className="font-mono-tech text-[10px] text-[#FFD000] flex items-center gap-1">
+                            <AlertTriangle className="w-3.5 h-3.5" /> FALTA
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/15 space-y-2">
+                    <span className="font-mono-tech text-[10px] text-[#FFD000] block">
+                      URL DE REDIRECCIÓN PARA CANVA DEVELOPERS:
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={callbackUrl}
+                        className="flex-1 rounded-xl bg-black px-3 py-2 font-mono-tech text-[10px] text-[#00FF66] border border-white/10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(callbackUrl);
+                          showToast('URL copiada al portapapeles.');
+                        }}
+                        className="p-2 rounded-xl bg-[#0055FF] text-white"
+                      >
+                        <Copy className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <a
+                    href="/api/canva/auth"
+                    className="w-full py-3.5 rounded-full text-xs font-bold bg-[#0055FF] hover:bg-[#0055FF]/80 text-white flex items-center justify-center gap-2"
+                  >
+                    <Key className="w-4 h-4 text-[#FFD000]" />
+                    <span>
+                      {bridgeStatus.canvaOAuthConnected
+                        ? 'Reconectar Mi Cuenta de Canva'
+                        : 'Autorizar Mi Cuenta de Canva (OAuth)'}
+                    </span>
+                  </a>
+                </div>
+              </div>
+
+              {/* ===============================================================
+                  RESULTADO: BOTÓN PARA ABRIR EN CANVA + DIAPOSITIVAS GENERADAS
+              ================================================================ */}
+              {generatedPresentation && (
+                <section className="gallery-glass rounded-[32px] p-6 sm:p-10 space-y-8 border-2 border-[#00FF66]/40">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/15 pb-6">
+                    <div className="space-y-1">
+                      <span className="font-mono-tech text-[10px] text-[#00FF66]">
+                        PRESENTACIÓN GENERADA CON {usedKeySlot}
+                      </span>
+                      <h2 className="font-serif-museum italic text-3xl sm:text-4xl text-white">
+                        “{generatedPresentation.presentationTitle}”
+                      </h2>
+                      {canvaStatusMsg && (
+                        <p className="text-xs text-[#FFD000]">{canvaStatusMsg}</p>
+                      )}
+                    </div>
+
+                    {createdCanvaDesign && (
+                      <a
+                        href={createdCanvaDesign.editUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="artium-cta-flame px-7 py-4 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2 shrink-0"
+                      >
+                        <Layers className="w-4 h-4" />
+                        <span>Abrir Presentación Creada en Canva.com</span>
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    )}
+                  </div>
+
+                  {/* Grilla de Diapositivas 16:9 */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {generatedPresentation.slides.map((slide) => (
+                      <div
+                        key={slide.slideNumber}
+                        className="rounded-3xl bg-gradient-to-br from-[#0A1024] via-[#05060A] to-[#1A0B05] border border-white/15 p-6 flex flex-col justify-between space-y-5 shadow-2xl"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="px-3 py-1 rounded-full font-mono-tech text-[10px] bg-[#0055FF]/30 text-[#FFD000] border border-[#0055FF]/50">
+                              DIAPOSITIVA 0{slide.slideNumber}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopySlideText(slide)}
+                              className="text-xs font-mono-tech text-zinc-400 hover:text-white flex items-center gap-1"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>Copiar Texto</span>
+                            </button>
+                          </div>
+
+                          <div>
+                            <h3 className="font-serif-museum italic text-2xl text-white">
+                              {slide.title}
+                            </h3>
+                            <p className="text-xs font-mono-tech text-[#FF5500] mt-0.5">
+                              {slide.subtitle}
+                            </p>
+                          </div>
+
+                          <ul className="space-y-1.5 pt-2">
+                            {slide.bulletPoints.map((pt, i) => (
+                              <li
+                                key={i}
+                                className="text-xs text-zinc-200 flex items-start gap-2 leading-relaxed"
+                              >
+                                <span className="text-[#FFD000] font-bold">•</span>
+                                <span>{pt}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="pt-4 border-t border-white/10 space-y-2 text-[11px]">
+                          <p className="text-zinc-400">
+                            <strong className="text-[#00FF66]">Dirección Visual Canva:</strong>{' '}
+                            {slide.visualDirection}
+                          </p>
+                          <p className="text-zinc-400 italic">
+                            <strong className="text-[#FFD000] not-italic">Nota de Orador:</strong>{' '}
+                            “{slide.speakerNotes}”
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
+          {/* =================================================================
+              HERRAMIENTA 1 & 2: CÁMARA LÚCIDA v21.1 Y MURALMAPPER AR
           ================================================================== */}
           {(toolSlug === 'camara-lucida' || toolSlug === 'artium-mapper') && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Visor Óptico 1080p + Malla de Triángulos + Keystone */}
               <div className="lg:col-span-8 gallery-glass rounded-[32px] p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -276,9 +698,7 @@ export default function InteractiveToolWorkspacePage() {
                       type="button"
                       onClick={() => void toggleWebRtcCamera()}
                       className={`px-4 py-2 rounded-full text-xs font-bold ${
-                        cameraActive
-                          ? 'bg-[#FF5500] text-black'
-                          : 'bg-[#00FF66] text-black'
+                        cameraActive ? 'bg-[#FF5500] text-black' : 'bg-[#00FF66] text-black'
                       }`}
                     >
                       {cameraActive ? 'Apagar Cámara WebRTC' : 'Activar Cámara en Vivo'}
@@ -304,9 +724,7 @@ export default function InteractiveToolWorkspacePage() {
                   </div>
                 </div>
 
-                {/* Escenario de Superposición */}
                 <div className="relative h-[480px] rounded-2xl overflow-hidden bg-zinc-950 border border-white/15 flex items-center justify-center">
-                  {/* Feed de Cámara Real WebRTC */}
                   <video
                     ref={videoRef}
                     autoPlay
@@ -317,7 +735,6 @@ export default function InteractiveToolWorkspacePage() {
                     }`}
                   />
 
-                  {/* Fondo de Muro Simulado cuando la cámara está en reposo */}
                   {!cameraActive && (
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,85,255,0.15),#05060A)] flex items-center justify-center">
                       <span className="font-mono-tech text-xs text-zinc-500">
@@ -326,7 +743,6 @@ export default function InteractiveToolWorkspacePage() {
                     </div>
                   )}
 
-                  {/* Boceto Superpuesto con Opacidad, Filtro de Líneas y Keystone */}
                   <img
                     src={overlayImageUrl}
                     alt="Boceto de referencia"
@@ -342,7 +758,6 @@ export default function InteractiveToolWorkspacePage() {
                     className="relative z-10 max-h-[420px] object-contain pointer-events-none transition-transform duration-150"
                   />
 
-                  {/* Malla de Triángulos de Referencia Geométrica */}
                   {showTriangleGrid && (
                     <svg
                       viewBox="0 0 400 300"
@@ -352,19 +767,11 @@ export default function InteractiveToolWorkspacePage() {
                       <line x1="400" y1="0" x2="0" y2="300" stroke="#FFD000" strokeOpacity="0.45" strokeWidth="1" />
                       <line x1="200" y1="0" x2="200" y2="300" stroke="#00FF66" strokeOpacity="0.4" strokeWidth="1" />
                       <line x1="0" y1="150" x2="400" y2="150" stroke="#00FF66" strokeOpacity="0.4" strokeWidth="1" />
-                      <polygon
-                        points="200,10 390,290 10,290"
-                        fill="none"
-                        stroke="#0055FF"
-                        strokeOpacity="0.5"
-                        strokeWidth="1"
-                      />
                     </svg>
                   )}
                 </div>
               </div>
 
-              {/* Panel de Controles Ópticos */}
               <div className="lg:col-span-4 gallery-glass rounded-[32px] p-6 space-y-5">
                 <h2 className="font-serif-museum italic text-2xl text-white">
                   Calibración Óptica
@@ -417,7 +824,7 @@ export default function InteractiveToolWorkspacePage() {
 
                 <div>
                   <div className="flex justify-between text-xs mb-1.5">
-                    <span className="text-zinc-300">Corrección Keystone (Perspectiva Muro)</span>
+                    <span className="text-zinc-300">Corrección Keystone</span>
                     <span className="font-mono-tech text-white">{keystoneSkewX}°</span>
                   </div>
                   <input
@@ -429,31 +836,6 @@ export default function InteractiveToolWorkspacePage() {
                     onChange={(e) => setKeystoneSkewX(Number(e.target.value))}
                     className="w-full artium-slider"
                   />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowTriangleGrid((prev) => !prev)}
-                    className={`py-2.5 rounded-xl text-xs font-mono-tech border ${
-                      showTriangleGrid
-                        ? 'bg-[#0055FF]/30 border-[#0055FF] text-white'
-                        : 'bg-white/5 border-white/10 text-zinc-400'
-                    }`}
-                  >
-                    Malla Triángulos
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEdgeContourMode((prev) => !prev)}
-                    className={`py-2.5 rounded-xl text-xs font-mono-tech border ${
-                      edgeContourMode
-                        ? 'bg-[#FFD000] border-[#FFD000] text-black font-bold'
-                        : 'bg-white/5 border-white/10 text-zinc-400'
-                    }`}
-                  >
-                    Filtro Contornos
-                  </button>
                 </div>
               </div>
             </div>
@@ -503,121 +885,80 @@ export default function InteractiveToolWorkspacePage() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
-                      Nombre Legal del Artista *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={artistLegalName}
-                      onChange={(e) => setArtistLegalName(e.target.value)}
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
-                      CUI/DPI Artista (13 dígitos) *
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={13}
-                      required
-                      value={artistCui}
-                      onChange={(e) => setArtistCui(e.target.value.replace(/\D/g, ''))}
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 font-mono-tech text-xs text-[#00FF66]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
-                      NIT Artista *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={artistNit}
-                      onChange={(e) => setArtistNit(e.target.value)}
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 font-mono-tech text-xs text-[#FFD000]"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={artistLegalName}
+                    onChange={(e) => setArtistLegalName(e.target.value)}
+                    placeholder="Nombre del Artista *"
+                    className="rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                  />
+                  <input
+                    type="text"
+                    maxLength={13}
+                    required
+                    value={artistCui}
+                    onChange={(e) => setArtistCui(e.target.value.replace(/\D/g, ''))}
+                    placeholder="CUI Artista (13 dígitos) *"
+                    className="rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 font-mono-tech text-xs text-[#00FF66]"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={artistNit}
+                    onChange={(e) => setArtistNit(e.target.value)}
+                    placeholder="NIT Artista *"
+                    className="rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 font-mono-tech text-xs text-[#FFD000]"
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
-                      Nombre del Cliente / Comitente *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={clientLegalName}
-                      onChange={(e) => setClientLegalName(e.target.value)}
-                      placeholder="Nombre completo o Representante Legal"
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
-                      CUI/DPI Cliente (13 dígitos) *
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={13}
-                      required
-                      value={clientCui}
-                      onChange={(e) => setClientCui(e.target.value.replace(/\D/g, ''))}
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 font-mono-tech text-xs text-[#00FF66]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
-                      WhatsApp para Copia Digital *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      value={clientWhatsapp}
-                      onChange={(e) => setClientWhatsapp(e.target.value)}
-                      placeholder="Ej. 5544-3322"
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={clientLegalName}
+                    onChange={(e) => setClientLegalName(e.target.value)}
+                    placeholder="Nombre del Cliente *"
+                    className="rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                  />
+                  <input
+                    type="text"
+                    maxLength={13}
+                    required
+                    value={clientCui}
+                    onChange={(e) => setClientCui(e.target.value.replace(/\D/g, ''))}
+                    placeholder="CUI Cliente (13 dígitos) *"
+                    className="rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 font-mono-tech text-xs text-[#00FF66]"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    value={clientWhatsapp}
+                    onChange={(e) => setClientWhatsapp(e.target.value)}
+                    placeholder="WhatsApp Cliente *"
+                    className="rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
-                      Título / Objeto de la Obra
-                    </label>
-                    <input
-                      type="text"
-                      value={contractWorkTitle}
-                      onChange={(e) => setContractWorkTitle(e.target.value)}
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
-                      Honorarios Pactados (GTQ)
-                    </label>
-                    <input
-                      type="number"
-                      value={contractAmountGtq}
-                      onChange={(e) => setContractAmountGtq(Number(e.target.value))}
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 font-mono-tech text-xs text-[#FFD000]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-mono-tech text-[10px] text-zinc-400 mb-1">
-                      Plazo de Entrega (Días)
-                    </label>
-                    <input
-                      type="number"
-                      value={contractDeliveryDays}
-                      onChange={(e) => setContractDeliveryDays(Number(e.target.value))}
-                      className="w-full rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    value={contractWorkTitle}
+                    onChange={(e) => setContractWorkTitle(e.target.value)}
+                    className="rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                  />
+                  <input
+                    type="number"
+                    value={contractAmountGtq}
+                    onChange={(e) => setContractAmountGtq(Number(e.target.value))}
+                    className="rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 font-mono-tech text-xs text-[#FFD000]"
+                  />
+                  <input
+                    type="number"
+                    value={contractDeliveryDays}
+                    onChange={(e) => setContractDeliveryDays(Number(e.target.value))}
+                    className="rounded-xl bg-black/70 border border-white/15 px-3 py-2.5 text-xs text-white"
+                  />
                 </div>
 
                 <button
@@ -633,21 +974,10 @@ export default function InteractiveToolWorkspacePage() {
                 <h2 className="font-serif-museum italic text-2xl text-white">
                   Cláusulas Protegidas (Decreto 33-98)
                 </h2>
-                <div className="space-y-3 text-xs text-zinc-300 font-light leading-relaxed">
-                  <p>
-                    • <strong>Derecho Moral Inalienable (Art. 18–20):</strong> El autor conserva a
-                    perpetuidad la paternidad e integridad de la obra.
-                  </p>
-                  <p>
-                    • <strong>Esquema de Anticipo 50% / 50%:</strong> Inicio de obra contra anticipo
-                    del 50% (Q {Math.ceil(contractAmountGtq * 0.5).toLocaleString()}.00) y entrega
-                    contra liquidación del saldo.
-                  </p>
-                  <p>
-                    • <strong>Reserva de Propiedad Intelectual:</strong> La venta del soporte físico
-                    no transfiere el derecho de reproducción comercial sin licencia expresa.
-                  </p>
-                </div>
+                <p className="text-xs text-zinc-300 font-light leading-relaxed">
+                  Ampara tus derechos morales y patrimoniales con anticipo del 50% (Q{' '}
+                  {Math.ceil(contractAmountGtq * 0.5).toLocaleString()}.00) y validación de CUI.
+                </p>
               </div>
             </div>
           )}
@@ -655,7 +985,8 @@ export default function InteractiveToolWorkspacePage() {
           {/* =================================================================
               RESTO DE HERRAMIENTAS: MIXELAB, COMPOSICIÓN, COTIZADOR, NARRATOR Y CODE
           ================================================================== */}
-          {toolSlug !== 'camara-lucida' &&
+          {toolSlug !== 'canva-ai' &&
+            toolSlug !== 'camara-lucida' &&
             toolSlug !== 'artium-mapper' &&
             toolSlug !== 'contratos' && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
@@ -671,7 +1002,7 @@ export default function InteractiveToolWorkspacePage() {
                     </h1>
                   </div>
 
-                  {toolSlug === 'composicion' && (
+                  {toolSlug === 'composicion' ? (
                     <div className="space-y-4">
                       <div className="flex gap-2">
                         {(['fibonacci', 'tercios', 'diagonales'] as const).map((mode) => (
@@ -689,46 +1020,15 @@ export default function InteractiveToolWorkspacePage() {
                           </button>
                         ))}
                       </div>
-
                       <div className="relative h-80 rounded-2xl overflow-hidden border border-white/15">
                         <img
                           src={overlayImageUrl}
                           alt="Lienzo compositivo"
                           className="w-full h-full object-cover"
                         />
-                        <svg viewBox="0 0 300 200" className="absolute inset-0 w-full h-full">
-                          {goldenOverlayType === 'fibonacci' && (
-                            <>
-                              <rect x="2" y="2" width="185" height="196" fill="none" stroke="#FFD000" strokeWidth="1.5" />
-                              <rect x="187" y="2" width="111" height="120" fill="none" stroke="#FFD000" strokeWidth="1.5" />
-                              <path
-                                d="M 2 198 A 185 185 0 0 1 187 2 A 111 111 0 0 1 298 122 A 74 74 0 0 1 224 198"
-                                fill="none"
-                                stroke="#00FF66"
-                                strokeWidth="2.5"
-                              />
-                            </>
-                          )}
-                          {goldenOverlayType === 'tercios' && (
-                            <>
-                              <line x1="100" y1="0" x2="100" y2="200" stroke="#FFD000" strokeWidth="1.5" />
-                              <line x1="200" y1="0" x2="200" y2="200" stroke="#FFD000" strokeWidth="1.5" />
-                              <line x1="0" y1="66" x2="300" y2="66" stroke="#FFD000" strokeWidth="1.5" />
-                              <line x1="0" y1="133" x2="300" y2="133" stroke="#FFD000" strokeWidth="1.5" />
-                            </>
-                          )}
-                          {goldenOverlayType === 'diagonales' && (
-                            <>
-                              <line x1="0" y1="0" x2="300" y2="200" stroke="#FF5500" strokeWidth="1.5" />
-                              <line x1="300" y1="0" x2="0" y2="200" stroke="#00FF66" strokeWidth="1.5" />
-                            </>
-                          )}
-                        </svg>
                       </div>
                     </div>
-                  )}
-
-                  {toolSlug !== 'composicion' && (
+                  ) : (
                     <div className="space-y-5">
                       <div className="grid grid-cols-2 gap-4">
                         <div>
@@ -781,23 +1081,17 @@ export default function InteractiveToolWorkspacePage() {
                       </div>
 
                       {toolSlug === 'narrator' && (
-                        <div className="space-y-2 pt-2">
-                          <label className="block font-mono-tech text-[10px] text-[#FFD000]">
-                            Concepto Central para Generar tu Statement Curatorial:
-                          </label>
-                          <textarea
-                            rows={3}
-                            value={narratorTheme}
-                            onChange={(e) => setNarratorTheme(e.target.value)}
-                            className="w-full rounded-xl bg-black/70 border border-white/15 p-3 text-xs text-white"
-                          />
-                        </div>
+                        <textarea
+                          rows={3}
+                          value={narratorTheme}
+                          onChange={(e) => setNarratorTheme(e.target.value)}
+                          className="w-full rounded-xl bg-black/70 border border-white/15 p-3 text-xs text-white"
+                        />
                       )}
                     </div>
                   )}
                 </div>
 
-                {/* Columna Derecha de Resultados */}
                 <div className="lg:col-span-5 gallery-glass rounded-[32px] p-6 sm:p-8 border border-[#FFD000]/35 space-y-5">
                   <span className="font-mono-tech text-[10px] uppercase text-[#00FF66]">
                     RESULTADO TÉCNICO CALCULADO
@@ -834,79 +1128,23 @@ export default function InteractiveToolWorkspacePage() {
                       </span>
                     </div>
                   </div>
-
-                  <Link
-                    href="/studio"
-                    className="artium-cta-flame block text-center py-3.5 rounded-full text-xs font-bold uppercase tracking-wider"
-                  >
-                    Certificar esta Obra en Creator Studio
-                  </Link>
                 </div>
               </div>
             )}
         </main>
       </div>
 
-      {/* =====================================================================
-          HOJA IMPRIMIBLE DE CONTRATO LEGAL GUATEMALA (DECRETO 33-98 • 1 HOJA CARTA)
-      ====================================================================== */}
+      {/* Hoja Imprimible de Contrato Legal */}
       <div className="hidden print:block bg-white text-zinc-950 p-8 max-w-[210mm] mx-auto font-sans text-xs leading-relaxed space-y-5">
-        <div className="border-b-2 border-zinc-900 pb-4 flex justify-between items-start">
-          <div>
-            <p className="font-neo-display text-lg font-bold">ARTIUMLABS STUDIO • NOTARÍA DE AUTOR</p>
-            <p className="font-serif-museum italic text-sm">
-              Contrato Privado de Creación Artística amparado en el Decreto 33-98 del Congreso de la
-              República de Guatemala
-            </p>
-          </div>
-          <span className="font-mono-tech text-[10px] border border-zinc-900 px-2.5 py-1 font-bold">
-            COBÁN, ALTA VERAPAZ
-          </span>
-        </div>
-
+        <h1 className="font-bold text-lg">
+          CONTRATO DE CREACIÓN ARTÍSTICA — DECRETO 33-98 GUATEMALA
+        </h1>
         <p>
-          En la ciudad de Cobán, departamento de Alta Verapaz, el día{' '}
-          <strong>{new Date().toLocaleDateString('es-GT')}</strong>, nosotros: por una parte{' '}
-          <strong>{artistLegalName}</strong>, quien se identifica con el Documento Personal de
-          Identificación (CUI) número <strong>{artistCui}</strong> y NIT <strong>{artistNit}</strong>{' '}
-          (en adelante <strong>“EL AUTOR”</strong>); y por la otra parte{' '}
-          <strong>{clientLegalName || 'EL COMITENTE'}</strong>, con CUI número{' '}
-          <strong>{clientCui}</strong> y NIT <strong>{clientNit}</strong> (en adelante{' '}
-          <strong>“EL COMITENTE”</strong>), celebramos el presente contrato conforme a las
-          siguientes cláusulas:
+          Celebrado entre <strong>{artistLegalName}</strong> (CUI {artistCui}) y{' '}
+          <strong>{clientLegalName || 'EL COMITENTE'}</strong> (CUI {clientCui}) por la obra{' '}
+          <strong>“{contractWorkTitle}”</strong> por valor de Q{' '}
+          {contractAmountGtq.toLocaleString()}.00.
         </p>
-
-        <div className="space-y-3">
-          <p>
-            <strong>PRIMERA (OBJETO DE LA OBRA):</strong> EL AUTOR se compromete a ejecutar la obra
-            titulada <strong>“{contractWorkTitle}”</strong> en un plazo estimado de{' '}
-            <strong>{contractDeliveryDays} días hábiles</strong>.
-          </p>
-          <p>
-            <strong>SEGUNDA (HONORARIOS Y FORMA DE PAGO):</strong> El valor total pactado asciende a{' '}
-            <strong>Q {contractAmountGtq.toLocaleString()}.00 Quetzales</strong>, pagaderos mediante
-            un <strong>50% de anticipo (Q {Math.ceil(contractAmountGtq * 0.5).toLocaleString()}.00)</strong>{' '}
-            al firmar el presente instrumento y el <strong>50% restante contra entrega</strong>.
-          </p>
-          <p>
-            <strong>TERCERA (DERECHOS MORALES Y PATRIMONIALES — DECRETO 33-98):</strong> De
-            conformidad con los artículos 18, 19 y 20 de la Ley de Derecho de Autor y Derechos
-            Conexos de Guatemala (Decreto 33-98), EL AUTOR conserva de manera inalienable e
-            irrenunciable el derecho moral de paternidad e integridad sobre la obra, así como su
-            registro criptográfico en la bóveda IDAR de ArtiumLabs Studio.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-12 pt-16 text-center">
-          <div className="border-t border-zinc-900 pt-2">
-            <p className="font-bold">{artistLegalName}</p>
-            <p className="font-mono-tech text-[10px]">EL AUTOR • CUI {artistCui}</p>
-          </div>
-          <div className="border-t border-zinc-900 pt-2">
-            <p className="font-bold">{clientLegalName || 'Firma del Comitente'}</p>
-            <p className="font-mono-tech text-[10px]">EL COMITENTE • CUI {clientCui}</p>
-          </div>
-        </div>
       </div>
     </>
   );
