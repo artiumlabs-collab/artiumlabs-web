@@ -195,3 +195,28 @@ input[type="range"].artium-slider::-webkit-slider-thumb {
 input[type="range"].artium-slider::-webkit-slider-thumb:hover {
   transform: scale(1.22);
 }
+
+/* ============================================================================
+   MOTOR DE IMPRESIÓN PROFESIONAL (PDF DE 1 SOLA HOJA CARTA SIN GLITCHES)
+============================================================================ */
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #09090b !important;
+    min-height: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .noise-overlay {
+    background-image: none !important;
+  }
+}
