@@ -319,4 +319,29 @@ CREATE POLICY "commissions_auth_insert" ON public.commissions FOR INSERT
     )
   );
 
+-- ============================================================================
+-- 3.7 [G7] DEAL_MESSAGES: TIPO DE MENSAJE, ESTADO DE SALA Y LÍMITE DE BODY
+-- ============================================================================
+
+ALTER TABLE public.deal_messages DROP CONSTRAINT IF EXISTS chk_deal_messages_body_length;
+ALTER TABLE public.deal_messages ADD CONSTRAINT chk_deal_messages_body_length
+  CHECK (body IS NULL OR char_length(body) <= 4000);
+
+DROP POLICY IF EXISTS "deal_messages_parties_insert" ON public.deal_messages;
+CREATE POLICY "deal_messages_parties_insert" ON public.deal_messages FOR INSERT
+  WITH CHECK (
+    sender_id = auth.uid()
+    AND EXISTS (
+      SELECT 1
+      FROM public.deal_rooms r
+      WHERE r.id = deal_messages.deal_room_id
+        AND r.status IN ('open', 'payment_confirmed_by_seller')
+        AND (r.seller_id = auth.uid() OR r.buyer_id = auth.uid())
+        AND (
+          deal_messages.message_type IN ('text', 'payment_link', 'payment_proof')
+          OR (deal_messages.message_type = 'fel_invoice' AND r.seller_id = auth.uid())
+        )
+    )
+  );
+
 COMMIT;
