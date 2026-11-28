@@ -1,6 +1,7 @@
 // GENERADO MANUALMENTE a partir de:
 //   supabase/migrations/0001_artiumlabs_v3_1_clean_schema.sql
 //   supabase/migrations/0002_rls_hardening.sql        (2026-11-28)
+//   supabase/migrations/0003_rls_gaps.sql             (2026-11-28)
 // Motivo: Supabase CLI no disponible en el entorno de ejecución del agente.
 // Regenerar en cuanto exista CLI/Docker (y reemplazar este archivo por la salida):
 //   supabase gen types typescript --local > src/types/database.types.ts
@@ -2188,6 +2189,14 @@ export type Database = {
       };
     };
     Views: {
+      public_enterprise_tenants: {
+        Row: {
+          company_name: string | null;
+          slug: string | null;
+          theme_config: Json | null;
+        };
+        Relationships: [];
+      };
       public_profiles: {
         Row: {
           achievements: string | null;
