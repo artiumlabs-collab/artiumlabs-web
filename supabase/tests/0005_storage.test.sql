@@ -7,6 +7,10 @@
 
 BEGIN;
 
+-- Permite probar políticas RLS de DELETE sobre storage.objects en Supabase real
+-- dentro de esta transacción (se revierte completamente en el ROLLBACK final).
+SET LOCAL storage.allow_delete_query = 'true';
+
 -- Helper de sesión por usuario (NULL => anon).
 -- Nota de auditoría RLS: cada caso ejecuta RLS real combinando SET LOCAL ROLE
 -- (anon / authenticated) con un set_config('request.jwt.claims', ...) distinto
