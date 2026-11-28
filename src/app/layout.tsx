@@ -1,16 +1,42 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  Manrope,
+  Orbitron,
+  Playfair_Display,
+  Space_Mono,
+} from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const manrope = Manrope({
   subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-manrope",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const playfair = Playfair_Display({
   subsets: ["latin"],
+  weight: ["400", "600", "700"],
+  style: ["normal", "italic"],
+  display: "swap",
+  variable: "--font-playfair",
 });
+
+const orbitron = Orbitron({
+  subsets: ["latin"],
+  weight: ["500", "700", "800"],
+  display: "swap",
+  variable: "--font-orbitron",
+});
+
+const spaceMono = Space_Mono({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  display: "swap",
+  variable: "--font-space-mono",
+});
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("artium-theme");if(t==="obsidian"||t==="porcelain"){document.documentElement.dataset.theme=t;}}catch(_e){}})();`;
 
 export const metadata: Metadata = {
   title: "ArtiumLabs",
@@ -24,8 +50,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
+    <html
+      lang="es"
+      data-theme="obsidian"
+      suppressHydrationWarning
+      className={`${manrope.variable} ${playfair.variable} ${orbitron.variable} ${spaceMono.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="relative min-h-screen bg-background font-sans text-foreground antialiased selection:bg-flame selection:text-background">
+        <div className="noise-overlay" aria-hidden="true" />
         {children}
       </body>
     </html>

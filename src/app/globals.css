@@ -1,22 +1,97 @@
 @import "tailwindcss";
 
 :root {
-  /* Obsidian Dark (predeterminado) */
-  --background: #050505;
-  --surface: #111111;
-  --border: #242424;
-  --foreground: #f5f5f0;
-  --accent: #c5a059;
+  /* ==========================================================================
+     PRIMITIVAS DE COLOR — ARTIUMLABS v3.1 (AGENTS.md §1)
+     Todos los valores hexadecimales viven exclusivamente en este archivo.
+  ========================================================================== */
+
+  /* Obsidian Gallery (Modo Oscuro — Predeterminado) */
+  --artium-black: #05060A;
+  --artium-ivory: #FAFAFC;
+  --artium-electric-blue: #0055FF;
+  --artium-orange: #FF5500;
+  --artium-yellow: #FFD000;
+  --artium-electric-green: #00FF66;
+
+  /* Porcelain Lab (Modo Claro Editorial) */
+  --artium-porcelain: #F7F7F5;
+  --artium-ink: #0A0B10;
+  --artium-cobalt: #0044CC;
+  --artium-vermilion: #E04300;
+  --artium-gold: #B8860B;
+  --artium-emerald-nfc: #008A3E;
+  --artium-limestone: #E4E2DC;
+
+  /* ==========================================================================
+     TOKENS SEMÁNTICOS — OBSIDIAN GALLERY (PREDETERMINADO)
+  ========================================================================== */
+  --background: var(--artium-black);
+  --surface: rgba(17, 19, 26, 0.72);
+  --border: rgba(255, 255, 255, 0.09);
+  --foreground: var(--artium-ivory);
+  --electric: var(--artium-electric-blue);
+  --electric-glow: rgba(0, 85, 255, 0.28);
+  --flame: var(--artium-orange);
+  --solar: var(--artium-yellow);
+  --solar-fill: var(--artium-yellow);
+  --nfc: var(--artium-electric-green);
+  --nfc-led: var(--artium-electric-green);
+
+  /* Atmósfera, cristal y coordenadas de luz reactiva (Oleada 1+) */
+  --glass-blur: 16px;
+  --glass-edge: rgba(255, 255, 255, 0.14);
+  --glass-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    0 30px 70px -15px rgba(0, 0, 0, 0.85),
+    0 0 50px -20px rgba(0, 85, 255, 0.25);
+  --noise-opacity: 0.03;
+  --cursor-x: 50%;
+  --cursor-y: 50%;
+
+  color-scheme: dark;
+}
+
+:root[data-theme="obsidian"] {
+  --background: var(--artium-black);
+  --surface: rgba(17, 19, 26, 0.72);
+  --border: rgba(255, 255, 255, 0.09);
+  --foreground: var(--artium-ivory);
+  --electric: var(--artium-electric-blue);
+  --electric-glow: rgba(0, 85, 255, 0.28);
+  --flame: var(--artium-orange);
+  --solar: var(--artium-yellow);
+  --solar-fill: var(--artium-yellow);
+  --nfc: var(--artium-electric-green);
+  --nfc-led: var(--artium-electric-green);
+  --glass-edge: rgba(255, 255, 255, 0.14);
+  --glass-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    0 30px 70px -15px rgba(0, 0, 0, 0.85),
+    0 0 50px -20px rgba(0, 85, 255, 0.25);
   color-scheme: dark;
 }
 
 :root[data-theme="porcelain"] {
-  /* Porcelain Light */
-  --background: #f9f9f7;
-  --surface: #ffffff;
-  --border: #e5e2dc;
-  --foreground: #141414;
-  --accent: #9a7b40;
+  /* ==========================================================================
+     TOKENS SEMÁNTICOS — PORCELAIN LAB (MODO CLARO EDITORIAL)
+  ========================================================================== */
+  --background: var(--artium-porcelain);
+  --surface: #FFFFFF;
+  --border: var(--artium-limestone);
+  --foreground: var(--artium-ink);
+  --electric: var(--artium-cobalt);
+  --electric-glow: rgba(0, 68, 204, 0.08);
+  --flame: var(--artium-vermilion);
+  --solar: var(--artium-gold);
+  --solar-fill: var(--artium-yellow);
+  --nfc: var(--artium-emerald-nfc);
+  --nfc-led: var(--artium-electric-green);
+  --glass-edge: rgba(10, 11, 16, 0.08);
+  --glass-shadow:
+    0 1px 2px rgba(10, 11, 16, 0.04),
+    0 12px 32px -8px rgba(10, 11, 16, 0.08),
+    0 24px 48px -16px rgba(0, 68, 204, 0.08);
   color-scheme: light;
 }
 
@@ -24,8 +99,339 @@
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-border: var(--border);
+  --color-subtle: var(--border);
   --color-foreground: var(--foreground);
-  --color-accent: var(--accent);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-electric: var(--electric);
+  --color-flame: var(--flame);
+  --color-solar: var(--solar);
+  --color-solar-fill: var(--solar-fill);
+  --color-nfc: var(--nfc);
+  --color-nfc-led: var(--nfc-led);
+
+  --font-sans: var(--font-manrope), sans-serif;
+  --font-serif-museum: var(--font-playfair), Georgia, serif;
+  --font-neo-display: var(--font-orbitron), sans-serif;
+  --font-mono-tech: var(--font-space-mono), monospace;
+  --font-mono: var(--font-space-mono), monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+/* ============================================================================
+   ATMÓSFERA VIVA — TEXTURA ANALÓGICA Y ORBES (legacy globals.css:41-43, 142-149, 168-170)
+============================================================================ */
+
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--noise-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(30px, -25px, 0) scale(1.08);
+  }
+}
+
+.orb-float {
+  animation: floatSlow 15s ease-in-out infinite;
+}
+
+/* ============================================================================
+   CRISTAL CURATORIAL Y PROFUNDIDAD ÓPTICA (AGENTS §3 + legacy globals.css:46-96)
+============================================================================ */
+
+.gallery-glass {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--surface) 88%, var(--electric-glow)) 0%,
+    color-mix(in srgb, var(--background) 78%, transparent) 100%
+  );
+  backdrop-filter: blur(var(--glass-blur)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(190%);
+  border: 1px solid var(--border);
+  border-top: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+
+:root[data-theme="porcelain"] .gallery-glass {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.gallery-card-glass {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    color-mix(in srgb, var(--electric) 4%, transparent) 50%,
+    color-mix(in srgb, var(--background) 85%, transparent) 100%
+  );
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-edge),
+    0 24px 48px -12px rgba(0, 0, 0, 0.8);
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gallery-card-glass:hover {
+  border-color: color-mix(in srgb, var(--flame) 50%, transparent);
+  transform: translateY(-4px);
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in srgb, var(--solar-fill) 35%, transparent),
+    0 32px 64px -12px var(--electric-glow),
+    0 0 35px -8px color-mix(in srgb, var(--flame) 25%, transparent);
+}
+
+:root[data-theme="porcelain"] .gallery-card-glass {
+  background: var(--surface);
+  box-shadow: var(--glass-shadow);
+}
+
+:root[data-theme="porcelain"] .gallery-card-glass:hover {
+  border-color: color-mix(in srgb, var(--flame) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in srgb, var(--solar-fill) 35%, transparent),
+    0 20px 44px -12px var(--electric-glow),
+    0 0 28px -8px color-mix(in srgb, var(--flame) 22%, transparent);
+}
+
+/* Cápsula flotante de navegación (solo CSS; efecto magnético JS fuera de alcance) */
+.neo-dock {
+  background: var(--surface);
+  backdrop-filter: blur(30px) saturate(200%);
+  -webkit-backdrop-filter: blur(30px) saturate(200%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    0 20px 50px rgba(0, 0, 0, 0.8),
+    0 0 30px color-mix(in srgb, var(--electric) 18%, transparent);
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.neo-dock:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--electric) 55%, transparent);
+}
+
+:root[data-theme="porcelain"] .neo-dock {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-color: var(--border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* ============================================================================
+   ACCIONES Y CONTROLES — CTA LLAMA Y SLIDER DE PRECISIÓN (legacy globals.css:99-113, 173-197)
+============================================================================ */
+
+.artium-cta-flame {
+  background: linear-gradient(135deg, var(--flame) 0%, var(--solar-fill) 100%);
+  color: var(--artium-black);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    0 12px 35px -6px color-mix(in srgb, var(--flame) 55%, transparent);
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.artium-cta-flame:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.85),
+    0 18px 45px -4px color-mix(in srgb, var(--solar-fill) 65%, transparent);
+}
+
+input[type="range"].artium-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--electric) 50%, transparent),
+    color-mix(in srgb, var(--flame) 70%, transparent)
+  );
+  outline: none;
+}
+
+input[type="range"].artium-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--solar-fill);
+  border: 2px solid var(--artium-black);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--flame) 95%, transparent);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+input[type="range"].artium-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.22);
+}
+
+input[type="range"].artium-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--solar-fill);
+  border: 2px solid var(--artium-black);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--flame) 95%, transparent);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+input[type="range"].artium-slider::-moz-range-thumb:hover {
+  transform: scale(1.22);
+}
+
+input[type="range"].artium-slider:focus-visible {
+  outline: 2px solid var(--electric);
+  outline-offset: 4px;
+}
+
+/* ============================================================================
+   ANIMACIONES MIXELAB — ONDAS Y BURBUJAS (legacy globals.css:116-140, 151-166)
+============================================================================ */
+
+@keyframes liquidWave {
+  0% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-18px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes bubbleRise {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-55px) scale(1.25);
+    opacity: 0;
+  }
+}
+
+.wave-motion {
+  animation: liquidWave 4s ease-in-out infinite;
+}
+
+.bubble-1 {
+  animation: bubbleRise 2.8s ease-in infinite;
+}
+
+.bubble-2 {
+  animation: bubbleRise 3.4s ease-in infinite 0.7s;
+}
+
+.bubble-3 {
+  animation: bubbleRise 2.5s ease-in infinite 1.3s;
+}
+
+.bubble-4 {
+  animation: bubbleRise 3.1s ease-in infinite 1.9s;
+}
+
+/* ============================================================================
+   ACCESIBILIDAD DE MOVIMIENTO (prefers-reduced-motion)
+============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .orb-float,
+  .wave-motion,
+  .bubble-1,
+  .bubble-2,
+  .bubble-3,
+  .bubble-4 {
+    animation: none !important;
+  }
+
+  .gallery-card-glass,
+  .gallery-card-glass:hover,
+  .neo-dock,
+  .neo-dock:hover,
+  .artium-cta-flame,
+  .artium-cta-flame:hover,
+  input[type="range"].artium-slider::-webkit-slider-thumb,
+  input[type="range"].artium-slider::-webkit-slider-thumb:hover,
+  input[type="range"].artium-slider::-moz-range-thumb,
+  input[type="range"].artium-slider::-moz-range-thumb:hover {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   MOTOR DE IMPRESIÓN PROFESIONAL — CARTA VERTICAL (AGENTS §3 + legacy globals.css:202-222)
+============================================================================ */
+
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 10mm;
+  }
+
+  :root,
+  :root[data-theme="obsidian"],
+  :root[data-theme="porcelain"] {
+    --background: #FFFFFF;
+    --surface: #FFFFFF;
+    --foreground: #09090B;
+    --border: var(--artium-limestone);
+    --glass-edge: var(--artium-limestone);
+    --glass-shadow: none;
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #09090B !important;
+    min-height: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .noise-overlay,
+  .orb-float,
+  .neo-dock {
+    display: none !important;
+    background-image: none !important;
+  }
+
+  .gallery-glass,
+  .gallery-card-glass,
+  .artium-cta-flame {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
 }
