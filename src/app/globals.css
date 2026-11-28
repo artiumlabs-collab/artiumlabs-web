@@ -121,3 +121,185 @@ html {
   color: var(--foreground);
   font-family: var(--font-sans);
 }
+
+/* ============================================================================
+   ATMÓSFERA VIVA — TEXTURA ANALÓGICA Y ORBES (legacy globals.css:41-43, 142-149, 168-170)
+============================================================================ */
+
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--noise-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(30px, -25px, 0) scale(1.08);
+  }
+}
+
+.orb-float {
+  animation: floatSlow 15s ease-in-out infinite;
+}
+
+/* ============================================================================
+   CRISTAL CURATORIAL Y PROFUNDIDAD ÓPTICA (AGENTS §3 + legacy globals.css:46-96)
+============================================================================ */
+
+.gallery-glass {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--surface) 88%, var(--electric-glow)) 0%,
+    color-mix(in srgb, var(--background) 78%, transparent) 100%
+  );
+  backdrop-filter: blur(var(--glass-blur)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(190%);
+  border: 1px solid var(--border);
+  border-top: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+
+:root[data-theme="porcelain"] .gallery-glass {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.gallery-card-glass {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    color-mix(in srgb, var(--electric) 4%, transparent) 50%,
+    color-mix(in srgb, var(--background) 85%, transparent) 100%
+  );
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-edge),
+    0 24px 48px -12px rgba(0, 0, 0, 0.8);
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gallery-card-glass:hover {
+  border-color: color-mix(in srgb, var(--flame) 50%, transparent);
+  transform: translateY(-4px);
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in srgb, var(--solar-fill) 35%, transparent),
+    0 32px 64px -12px var(--electric-glow),
+    0 0 35px -8px color-mix(in srgb, var(--flame) 25%, transparent);
+}
+
+:root[data-theme="porcelain"] .gallery-card-glass {
+  background: var(--surface);
+  box-shadow: var(--glass-shadow);
+}
+
+:root[data-theme="porcelain"] .gallery-card-glass:hover {
+  border-color: color-mix(in srgb, var(--flame) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in srgb, var(--solar-fill) 35%, transparent),
+    0 20px 44px -12px var(--electric-glow),
+    0 0 28px -8px color-mix(in srgb, var(--flame) 22%, transparent);
+}
+
+/* Cápsula flotante de navegación (solo CSS; efecto magnético JS fuera de alcance) */
+.neo-dock {
+  background: var(--surface);
+  backdrop-filter: blur(30px) saturate(200%);
+  -webkit-backdrop-filter: blur(30px) saturate(200%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    0 20px 50px rgba(0, 0, 0, 0.8),
+    0 0 30px color-mix(in srgb, var(--electric) 18%, transparent);
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.neo-dock:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--electric) 55%, transparent);
+}
+
+:root[data-theme="porcelain"] .neo-dock {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-color: var(--border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* ============================================================================
+   ACCIONES Y CONTROLES — CTA LLAMA Y SLIDER DE PRECISIÓN (legacy globals.css:99-113, 173-197)
+============================================================================ */
+
+.artium-cta-flame {
+  background: linear-gradient(135deg, var(--flame) 0%, var(--solar-fill) 100%);
+  color: var(--artium-black);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    0 12px 35px -6px color-mix(in srgb, var(--flame) 55%, transparent);
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.artium-cta-flame:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.85),
+    0 18px 45px -4px color-mix(in srgb, var(--solar-fill) 65%, transparent);
+}
+
+input[type="range"].artium-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--electric) 50%, transparent),
+    color-mix(in srgb, var(--flame) 70%, transparent)
+  );
+  outline: none;
+}
+
+input[type="range"].artium-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--solar-fill);
+  border: 2px solid var(--artium-black);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--flame) 95%, transparent);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+input[type="range"].artium-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.22);
+}
+
+input[type="range"].artium-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--solar-fill);
+  border: 2px solid var(--artium-black);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--flame) 95%, transparent);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+input[type="range"].artium-slider::-moz-range-thumb:hover {
+  transform: scale(1.22);
+}
+
+input[type="range"].artium-slider:focus-visible {
+  outline: 2px solid var(--electric);
+  outline-offset: 4px;
+}
