@@ -2,6 +2,7 @@
 //   supabase/migrations/0001_artiumlabs_v3_1_clean_schema.sql
 //   supabase/migrations/0002_rls_hardening.sql        (2026-11-28)
 //   supabase/migrations/0003_rls_gaps.sql             (2026-11-28)
+//   supabase/migrations/0004_owner_privacy.sql        (2026-11-28)
 // Motivo: Supabase CLI no disponible en el entorno de ejecución del agente.
 // Regenerar en cuanto exista CLI/Docker (y reemplazar este archivo por la salida):
 //   supabase gen types typescript --local > src/types/database.types.ts
@@ -2189,6 +2190,79 @@ export type Database = {
       };
     };
     Views: {
+      public_artworks: {
+        Row: {
+          artist_id: string | null;
+          audio_statement_url: string | null;
+          collection_type: string | null;
+          created_at: string | null;
+          current_owner_id: string | null;
+          description: string | null;
+          dim_depth_cm: number | null;
+          dim_height_cm: number | null;
+          dim_width_cm: number | null;
+          edition_number: number | null;
+          edition_total: number | null;
+          edition_type: string | null;
+          external_payment_url: string | null;
+          id: string | null;
+          idar_code: string | null;
+          is_featured: boolean | null;
+          is_resale: boolean | null;
+          is_series: boolean | null;
+          likes_count: number | null;
+          location_id: string | null;
+          materials: string | null;
+          media_urls: string[] | null;
+          origin_level: string | null;
+          owner_masked: boolean | null;
+          owner_visibility: string | null;
+          physical_location: string | null;
+          price_gtq: number | null;
+          process_media_urls: string[] | null;
+          process_video_url: string | null;
+          series_name: string | null;
+          slug: string | null;
+          status: string | null;
+          technique: string | null;
+          technique_code: string | null;
+          title: string | null;
+          updated_at: string | null;
+          views_count: number | null;
+          weight_kg: number | null;
+          year_created: number | null;
+        };
+        Relationships: [];
+      };
+      public_certifications: {
+        Row: {
+          artwork_id: string | null;
+          coa_available: boolean | null;
+          id: string | null;
+          idar_code: string | null;
+          issued_at: string | null;
+          owner_id: string | null;
+          owner_masked: boolean | null;
+          reference_value_gtq: number | null;
+          service_tier: string | null;
+          updated_at: string | null;
+        };
+        Relationships: [];
+      };
+      public_custody_chain: {
+        Row: {
+          artwork_id: string | null;
+          from_owner_id: string | null;
+          from_owner_masked: boolean | null;
+          id: string | null;
+          recorded_at: string | null;
+          reference_value_gtq: number | null;
+          to_owner_id: string | null;
+          to_owner_masked: boolean | null;
+          transfer_type: string | null;
+        };
+        Relationships: [];
+      };
       public_enterprise_tenants: {
         Row: {
           company_name: string | null;
@@ -2286,6 +2360,29 @@ export type Database = {
         };
         Returns: number;
       };
+      deal_room_seed_from_artwork: {
+        Args: {
+          p_artwork_id: string;
+        };
+        Returns: {
+          frozen_price_gtq: number;
+          seller_id: string;
+        }[];
+      };
+      get_deal_counterparties: {
+        Args: {
+          p_deal_room_ids: string[];
+        };
+        Returns: {
+          avatar_url: string | null;
+          counterparty_id: string | null;
+          counterparty_role: string;
+          deal_room_id: string;
+          display_name: string;
+          is_masked: boolean;
+          is_verified_creator: boolean;
+        }[];
+      };
       grant_artium_credits: {
         Args: {
           p_credits: number;
@@ -2313,6 +2410,13 @@ export type Database = {
       };
       is_direct_client_write: {
         Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      owner_identity_visible: {
+        Args: {
+          p_owner_id: string;
+          p_visibility: string;
+        };
         Returns: boolean;
       };
     };
