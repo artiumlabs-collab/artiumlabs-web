@@ -370,4 +370,43 @@ GRANT SELECT ON public.public_enterprise_tenants TO anon, authenticated, service
 COMMENT ON VIEW public.public_enterprise_tenants IS
   'Proyección pública de tenants enterprise activos. Intencionalmente definer (security_barrier = true): expone solo slug, company_name y theme_config; nunca incluir monthly_fee_gtq, owner_id, plan_tier ni modules_enabled.';
 
+-- ============================================================================
+-- 3.9 [G9] OWNERSHIP_TRANSFERS: SELECT POR COLUMNAS SIN claim_token_hash
+-- ============================================================================
+
+-- ADVERTENCIA DE MANTENIMIENTO (G1 y G9):
+-- Tras revocar SELECT a nivel de tabla en public.idar_codes y
+-- public.ownership_transfers, TODA columna futura agregada mediante
+-- ALTER TABLE ... ADD COLUMN en cualquiera de estas dos tablas requerirá su
+-- GRANT SELECT (columna) explícito para ser legible por anon/authenticated.
+-- En código cliente (PostgREST / @supabase/supabase-js) está PROHIBIDO usar
+-- .select('*') sobre public.idar_codes o public.ownership_transfers: siempre
+-- nombrar explícitamente las columnas permitidas. claim_token_hash permanece
+-- accesible exclusivamente en servidor mediante service_role.
+
+REVOKE SELECT ON public.ownership_transfers FROM PUBLIC, anon, authenticated;
+GRANT SELECT (
+  id,
+  artwork_id,
+  deal_room_id,
+  seller_id,
+  buyer_id,
+  sale_channel,
+  frozen_price_gtq,
+  required_credits,
+  fee_amount_gtq,
+  fee_payment_method,
+  fee_payer,
+  recurrente_checkout_id,
+  bank_transfer_proof_url,
+  approved_by_admin_id,
+  status,
+  claim_expires_at,
+  buyer_contact_hint,
+  owner_visibility,
+  completed_at,
+  created_at,
+  updated_at
+) ON public.ownership_transfers TO authenticated;
+
 COMMIT;
