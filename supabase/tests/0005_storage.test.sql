@@ -1,5 +1,5 @@
 -- ============================================================================
--- ARTIUMLABS v3.1 — SCRIPT DE VERIFICACIÓN MANUAL: 0005_storage (T1–T27)
+-- ARTIUMLABS v3.1 — SCRIPT DE VERIFICACIÓN MANUAL: 0005_storage (T1–T30)
 -- Uso: Ejecutar completo en el SQL Editor de Supabase o mediante psql sobre
 --      una BD con 0001 + 0002 + 0003 + 0004 + 0005 aplicadas. Todo corre
 --      dentro de BEGIN ... ROLLBACK sin dejar datos residuales.
@@ -235,9 +235,11 @@ VALUES
   );
 
 -- Transferencias de propiedad (transfer-proofs)
---   TR_FEE    = eeee0001-... (status = 'awaiting_fee')
---   TR_REVIEW = eeee0002-... (status = 'awaiting_admin_bank_review')
---   TR_DONE   = eeee0003-... (status = 'completed')
+--   TR_FEE          = eeee0001-... (fee_payer = 'seller', status = 'awaiting_fee')
+--   TR_REVIEW       = eeee0002-... (fee_payer = 'seller', status = 'awaiting_admin_bank_review')
+--   TR_DONE         = eeee0003-... (fee_payer = 'seller', status = 'completed')
+--   TR_BUYER_FEE    = eeee0004-... (fee_payer = 'buyer',  status = 'awaiting_fee')
+--   TR_BUYER_REVIEW = eeee0005-... (fee_payer = 'buyer',  status = 'awaiting_admin_bank_review')
 INSERT INTO public.ownership_transfers (
   id, artwork_id, seller_id, buyer_id, sale_channel,
   frozen_price_gtq, required_credits, fee_amount_gtq, fee_payer, status
@@ -262,6 +264,20 @@ INSERT INTO public.ownership_transfers (
     '11111111-1111-4111-8111-111111111111'::uuid,
     '33333333-3333-4333-8333-333333333333'::uuid,
     'online_deal', 1500.00, 15, 150.00, 'seller', 'completed'
+  ),
+  (
+    'eeee0004-4444-4444-8444-444444444444'::uuid,
+    'aaaa0001-1111-4111-8111-111111111111'::uuid,
+    '11111111-1111-4111-8111-111111111111'::uuid,
+    '33333333-3333-4333-8333-333333333333'::uuid,
+    'online_deal', 1500.00, 15, 150.00, 'buyer', 'awaiting_fee'
+  ),
+  (
+    'eeee0005-5555-4555-8555-555555555555'::uuid,
+    'aaaa0001-1111-4111-8111-111111111111'::uuid,
+    '11111111-1111-4111-8111-111111111111'::uuid,
+    '33333333-3333-4333-8333-333333333333'::uuid,
+    'online_deal', 1500.00, 15, 150.00, 'buyer', 'awaiting_admin_bank_review'
   );
 
 -- Cursos e inscripciones (course_content)
@@ -981,7 +997,7 @@ BEGIN
   RAISE NOTICE 'PASS T19';
 END $$;
 
--- T20: transfer-proofs — comprador NO puede insertar aunque sea parte de la transferencia
+-- T20: transfer-proofs — comprador NO puede insertar cuando fee_payer = 'seller'
 DO $$
 DECLARE
   v_buyer   uuid := '33333333-3333-4333-8333-333333333333'::uuid;
@@ -996,7 +1012,7 @@ BEGIN
   END;
   RESET ROLE;
 
-  ASSERT v_blocked, 'FAIL T20: comprador pudo insertar en transfer-proofs (solo seller_id debe poder).';
+  ASSERT v_blocked, 'FAIL T20: comprador pudo insertar en transfer-proofs cuando fee_payer = seller.';
   RAISE NOTICE 'PASS T20';
 END $$;
 
@@ -1361,6 +1377,98 @@ BEGIN
     format('FAIL T27: esperaba 13 políticas st_* en storage.objects (obtuve total=%s, inesperadas=%s).', v_pol_cnt, v_unexpected);
 
   RAISE NOTICE 'PASS T27';
+END $$;
+
+-- ============================================================================
+-- BLOQUE 10: TRANSFER-PROOFS POR FEE_PAYER (T28–T30)
+-- ============================================================================
+
+-- T28: comprador sube a transfer-proofs/{transfer_id}/... cuando fee_payer = 'buyer' -> OK
+--      (en awaiting_fee y awaiting_admin_bank_review; ambas partes y admin leen)
+DO $$
+DECLARE
+  v_seller uuid := '11111111-1111-4111-8111-111111111111'::uuid;
+  v_buyer  uuid := '33333333-3333-4333-8333-333333333333'::uuid;
+  v_admin  uuid := '88888888-8888-4888-8888-888888888888'::uuid;
+  v_actor  uuid;
+  v_cnt    integer;
+BEGIN
+  PERFORM pg_temp.as_user(v_buyer);
+  INSERT INTO storage.objects (bucket_id, name)
+  VALUES
+    ('transfer-proofs', 'eeee0004-4444-4444-8444-444444444444/buyer-boleta-fee.pdf'),
+    ('transfer-proofs', 'eeee0005-5555-4555-8555-555555555555/buyer-boleta-review.webp');
+  RESET ROLE;
+
+  FOREACH v_actor IN ARRAY ARRAY[v_buyer, v_seller, v_admin] LOOP
+    PERFORM pg_temp.as_user(v_actor);
+    SELECT count(*) INTO v_cnt
+    FROM storage.objects
+    WHERE bucket_id = 'transfer-proofs'
+      AND name IN (
+        'eeee0004-4444-4444-8444-444444444444/buyer-boleta-fee.pdf',
+        'eeee0005-5555-4555-8555-555555555555/buyer-boleta-review.webp'
+      );
+    RESET ROLE;
+    ASSERT v_cnt = 2,
+      format('FAIL T28: actor %s esperaba 2 comprobantes subidos por buyer, obtuve %s.', v_actor, v_cnt);
+  END LOOP;
+
+  RAISE NOTICE 'PASS T28';
+END $$;
+
+-- T29: vendedor intenta subir a transfer-proofs/{transfer_id}/... cuando fee_payer = 'buyer' -> falla (42501)
+DO $$
+DECLARE
+  v_seller  uuid := '11111111-1111-4111-8111-111111111111'::uuid;
+  v_tid     text;
+  v_blocked boolean;
+BEGIN
+  FOREACH v_tid IN ARRAY ARRAY[
+    'eeee0004-4444-4444-8444-444444444444',
+    'eeee0005-5555-4555-8555-555555555555'
+  ] LOOP
+    v_blocked := false;
+    BEGIN
+      PERFORM pg_temp.as_user(v_seller);
+      INSERT INTO storage.objects (bucket_id, name)
+      VALUES ('transfer-proofs', v_tid || '/seller-try-when-buyer-pays.pdf');
+    EXCEPTION WHEN insufficient_privilege THEN
+      v_blocked := true;
+    END;
+    RESET ROLE;
+    ASSERT v_blocked,
+      format('FAIL T29: vendedor pudo insertar en transfer-proofs/%s cuando fee_payer = buyer.', v_tid);
+  END LOOP;
+
+  RAISE NOTICE 'PASS T29';
+END $$;
+
+-- T30: comprador intenta subir a transfer-proofs/{transfer_id}/... cuando fee_payer = 'seller' -> falla (42501)
+DO $$
+DECLARE
+  v_buyer   uuid := '33333333-3333-4333-8333-333333333333'::uuid;
+  v_tid     text;
+  v_blocked boolean;
+BEGIN
+  FOREACH v_tid IN ARRAY ARRAY[
+    'eeee0001-1111-4111-8111-111111111111',
+    'eeee0002-2222-4222-8222-222222222222'
+  ] LOOP
+    v_blocked := false;
+    BEGIN
+      PERFORM pg_temp.as_user(v_buyer);
+      INSERT INTO storage.objects (bucket_id, name)
+      VALUES ('transfer-proofs', v_tid || '/buyer-try-when-seller-pays.pdf');
+    EXCEPTION WHEN insufficient_privilege THEN
+      v_blocked := true;
+    END;
+    RESET ROLE;
+    ASSERT v_blocked,
+      format('FAIL T30: comprador pudo insertar en transfer-proofs/%s cuando fee_payer = seller.', v_tid);
+  END LOOP;
+
+  RAISE NOTICE 'PASS T30';
 END $$;
 
 RESET ROLE;
