@@ -157,4 +157,13 @@ CREATE TRIGGER trg_crafts_guard_client_writes
   BEFORE INSERT OR UPDATE ON public.crafts
   FOR EACH ROW EXECUTE FUNCTION public.guard_crafts_client_writes();
 
+-- ============================================================================
+-- 3.4 [G4] COURSES: EXIGIR ROL instructor O admin EN courses_admin_manage
+-- ============================================================================
+
+DROP POLICY IF EXISTS "courses_admin_manage" ON public.courses;
+CREATE POLICY "courses_admin_manage" ON public.courses FOR ALL
+  USING ((instructor_id = auth.uid() AND public.has_role('instructor')) OR public.is_admin())
+  WITH CHECK ((instructor_id = auth.uid() AND public.has_role('instructor')) OR public.is_admin());
+
 COMMIT;
