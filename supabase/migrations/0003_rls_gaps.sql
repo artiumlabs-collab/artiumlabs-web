@@ -344,4 +344,30 @@ CREATE POLICY "deal_messages_parties_insert" ON public.deal_messages FOR INSERT
     )
   );
 
+-- ============================================================================
+-- 3.8 [G8] ENTERPRISE_TENANTS: CIERRE DE LECTURA ANÓNIMA Y VISTA PÚBLICA
+-- ============================================================================
+
+DROP POLICY IF EXISTS "tenants_public_active" ON public.enterprise_tenants;
+DROP POLICY IF EXISTS "tenants_owner_or_admin_select" ON public.enterprise_tenants;
+
+CREATE POLICY "tenants_owner_or_admin_select" ON public.enterprise_tenants FOR SELECT
+  USING (owner_id = auth.uid() OR public.is_admin());
+
+-- Bloquear cualquier acceso directo de anon a la tabla base (monthly_fee_gtq,
+-- owner_id, plan_tier, modules_enabled); el acceso público curado usa la vista.
+REVOKE ALL ON public.enterprise_tenants FROM PUBLIC, anon;
+
+DROP VIEW IF EXISTS public.public_enterprise_tenants;
+CREATE VIEW public.public_enterprise_tenants WITH (security_barrier = true) AS
+SELECT slug, company_name, theme_config
+FROM public.enterprise_tenants
+WHERE is_active = true;
+
+REVOKE ALL ON public.public_enterprise_tenants FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.public_enterprise_tenants TO anon, authenticated, service_role;
+
+COMMENT ON VIEW public.public_enterprise_tenants IS
+  'Proyección pública de tenants enterprise activos. Intencionalmente definer (security_barrier = true): expone solo slug, company_name y theme_config; nunca incluir monthly_fee_gtq, owner_id, plan_tier ni modules_enabled.';
+
 COMMIT;
