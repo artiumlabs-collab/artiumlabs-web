@@ -268,4 +268,55 @@ BEGIN
 END;
 $$;
 
+-- ============================================================================
+-- 3.6 [G6] LEADS, PRE_REGISTRATIONS, MENU_TELEMETRY Y COMMISSIONS: WITH CHECK
+-- ============================================================================
+-- Nota: estas políticas restringen valores y tamaños de payload en inserciones
+-- directas. El control de volumen (rate-limit y captcha) corresponde a las
+-- rutas de servidor de Oleada 1.
+
+DROP POLICY IF EXISTS "leads_public_insert" ON public.leads;
+CREATE POLICY "leads_public_insert" ON public.leads FOR INSERT
+  WITH CHECK (
+    public.is_admin()
+    OR (
+      status = 'new'
+      AND (estimated_value_gtq IS NULL OR estimated_value_gtq = 0)
+      AND char_length(full_name) <= 200
+      AND char_length(whatsapp) <= 30
+      AND pg_column_size(payload_summary) < 8192
+    )
+  );
+
+DROP POLICY IF EXISTS "prereg_public_insert" ON public.pre_registrations;
+CREATE POLICY "prereg_public_insert" ON public.pre_registrations FOR INSERT
+  WITH CHECK (
+    public.is_admin()
+    OR (
+      status = 'pending_review'
+      AND notes IS NULL
+      AND (full_name IS NULL OR char_length(full_name) <= 200)
+      AND (phone IS NULL OR char_length(phone) <= 30)
+      AND pg_column_size(documents) < 8192
+    )
+  );
+
+DROP POLICY IF EXISTS "menu_telemetry_insert_any" ON public.menu_telemetry;
+CREATE POLICY "menu_telemetry_insert_any" ON public.menu_telemetry FOR INSERT
+  WITH CHECK (
+    public.is_admin()
+    OR click_count = 1
+  );
+
+DROP POLICY IF EXISTS "commissions_auth_insert" ON public.commissions;
+CREATE POLICY "commissions_auth_insert" ON public.commissions FOR INSERT
+  WITH CHECK (
+    public.is_admin()
+    OR (
+      buyer_id = auth.uid()
+      AND status = 'pending'
+      AND lead_id IS NULL
+    )
+  );
+
 COMMIT;
