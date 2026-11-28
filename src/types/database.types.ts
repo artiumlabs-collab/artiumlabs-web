@@ -1,6 +1,10 @@
-// GENERATED MANUALLY from supabase/migrations/0001_artiumlabs_v3_1_clean_schema.sql (2026-11-28)
-// Supabase CLI no disponible en el entorno de ejecución; regenerar con:
-// `supabase gen types typescript --local > src/types/database.types.ts`
+// GENERADO MANUALMENTE a partir de:
+//   supabase/migrations/0001_artiumlabs_v3_1_clean_schema.sql
+//   supabase/migrations/0002_rls_hardening.sql        (2026-11-28)
+// Motivo: Supabase CLI no disponible en el entorno de ejecución del agente.
+// Regenerar en cuanto exista CLI/Docker (y reemplazar este archivo por la salida):
+//   supabase gen types typescript --local > src/types/database.types.ts
+//   (o contra el proyecto: supabase gen types typescript --project-id <ref> --schema public)
 
 export type Json =
   | string
@@ -1509,7 +1513,7 @@ export type Database = {
           buyer_contact_hint: string | null;
           buyer_id: string | null;
           claim_expires_at: string | null;
-          claim_token: string | null;
+          claim_token_hash: string | null;
           completed_at: string | null;
           created_at: string;
           deal_room_id: string | null;
@@ -1533,7 +1537,7 @@ export type Database = {
           buyer_contact_hint?: string | null;
           buyer_id?: string | null;
           claim_expires_at?: string | null;
-          claim_token?: string | null;
+          claim_token_hash?: string | null;
           completed_at?: string | null;
           created_at?: string;
           deal_room_id?: string | null;
@@ -1557,7 +1561,7 @@ export type Database = {
           buyer_contact_hint?: string | null;
           buyer_id?: string | null;
           claim_expires_at?: string | null;
-          claim_token?: string | null;
+          claim_token_hash?: string | null;
           completed_at?: string | null;
           created_at?: string;
           deal_room_id?: string | null;
@@ -2184,9 +2188,70 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      public_profiles: {
+        Row: {
+          achievements: string | null;
+          artist_alias: string | null;
+          artist_code: string | null;
+          artist_quote: string | null;
+          avatar_url: string | null;
+          bio: string | null;
+          career_start_year: number | null;
+          chronicles_url: string | null;
+          cover_position_y: number | null;
+          cover_url: string | null;
+          created_at: string | null;
+          education: string | null;
+          events: string | null;
+          extended_bio: string | null;
+          external_payment_url: string | null;
+          follower_count: number | null;
+          full_name: string | null;
+          id: string | null;
+          influences: string | null;
+          is_platform_featured: boolean | null;
+          is_verified_creator: boolean | null;
+          location_id: string | null;
+          nationality: string | null;
+          origin_place: string | null;
+          pedagogical_certified: boolean | null;
+          primary_discipline: string | null;
+          renas_verified: boolean | null;
+          residence_place: string | null;
+          roles: string[] | null;
+          showcase_tier: string | null;
+          social_links: Json | null;
+          special_badges: string[] | null;
+          technique_label: string | null;
+          upcoming_events: string | null;
+          view_count: number | null;
+          welcome_video_url: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profiles_id_fkey";
+            columns: ["id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "profiles_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
+      artwork_has_open_negotiation: {
+        Args: {
+          p_artwork_id: string;
+        };
+        Returns: boolean;
+      };
       calculate_required_credits: {
         Args: {
           p_price_gtq: number;
@@ -2230,6 +2295,14 @@ export type Database = {
         Returns: boolean;
       };
       is_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_api_client: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_direct_client_write: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
       };
