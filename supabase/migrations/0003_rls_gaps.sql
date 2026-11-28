@@ -41,4 +41,60 @@ GRANT SELECT (
   created_at
 ) ON public.idar_codes TO anon, authenticated;
 
+-- ============================================================================
+-- 3.2 [G2] KYC_VERIFICATIONS: GUARDIA CONTRA AUTO-VERIFICACIÓN DEL USUARIO
+-- ============================================================================
+
+-- SIN SECURITY DEFINER: is_direct_client_write() depende de current_user.
+CREATE OR REPLACE FUNCTION public.guard_kyc_client_writes()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT (public.is_direct_client_write() AND NOT public.is_admin()) THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status <> 'pending'
+       OR NEW.reviewer_notes IS NOT NULL
+       OR NEW.ocr_confidence IS NOT NULL
+       OR NEW.contract_hash IS NOT NULL THEN
+      RAISE EXCEPTION 'Una solicitud KYC nueva debe iniciar en estado pending sin campos de revisión ni hash de contrato.'
+        USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- UPDATE: solo permitido mientras la solicitud está pendiente o rechazada
+  IF OLD.status NOT IN ('pending', 'rejected') THEN
+    RAISE EXCEPTION 'Una verificación KYC aprobada no puede ser modificada por el usuario.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- Campos inmutables para el usuario
+  IF ROW(NEW.user_id, NEW.reviewer_notes, NEW.ocr_confidence, NEW.contract_hash)
+     IS DISTINCT FROM
+     ROW(OLD.user_id, OLD.reviewer_notes, OLD.ocr_confidence, OLD.contract_hash) THEN
+    RAISE EXCEPTION 'Identidad de cuenta, notas de revisión, confianza OCR y hash de contrato solo cambian por administración o servidor.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- status inmutable salvo reenvío rejected -> pending
+  IF NEW.status IS DISTINCT FROM OLD.status
+     AND NOT (OLD.status = 'rejected' AND NEW.status = 'pending') THEN
+    RAISE EXCEPTION 'Transición de estado KYC no permitida (% → %).', OLD.status, NEW.status
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_kyc_guard_client_writes ON public.kyc_verifications;
+CREATE TRIGGER trg_kyc_guard_client_writes
+  BEFORE INSERT OR UPDATE ON public.kyc_verifications
+  FOR EACH ROW EXECUTE FUNCTION public.guard_kyc_client_writes();
+
 COMMIT;
