@@ -343,8 +343,10 @@ CREATE POLICY "st_deal_insert"
 
 -- ----------------------------------------------------------------------------
 -- 5.3.6 transfer-proofs ({transfer_id}/{uuid}.{ext})
--- Partes de la transferencia y admin leen; solo seller_id inserta mientras
--- status IN ('awaiting_fee', 'awaiting_admin_bank_review'). Sin UPDATE/DELETE.
+-- Partes de la transferencia y admin leen; inserta únicamente el pagador real
+-- del arancel (fee_payer = 'seller' => seller_id, fee_payer = 'buyer' =>
+-- buyer_id) mientras status IN ('awaiting_fee', 'awaiting_admin_bank_review').
+-- Sin UPDATE/DELETE cliente.
 -- ----------------------------------------------------------------------------
 CREATE POLICY "st_transfer_select"
   ON storage.objects
@@ -376,8 +378,11 @@ CREATE POLICY "st_transfer_insert"
       SELECT 1
       FROM public.ownership_transfers t
       WHERE t.id::text = (storage.foldername(name))[1]
-        AND t.seller_id = (SELECT auth.uid())
         AND t.status IN ('awaiting_fee', 'awaiting_admin_bank_review')
+        AND (
+          (t.fee_payer = 'seller' AND t.seller_id = (SELECT auth.uid()))
+          OR (t.fee_payer = 'buyer' AND t.buyer_id = (SELECT auth.uid()))
+        )
     )
   );
 
