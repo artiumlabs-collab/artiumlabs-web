@@ -97,4 +97,64 @@ CREATE TRIGGER trg_kyc_guard_client_writes
   BEFORE INSERT OR UPDATE ON public.kyc_verifications
   FOR EACH ROW EXECUTE FUNCTION public.guard_kyc_client_writes();
 
+-- ============================================================================
+-- 3.3 [G3] CRAFTS: GUARDIA DE ESCRITURA Y WITH CHECK EN crafts_owner_manage
+-- ============================================================================
+
+DROP POLICY IF EXISTS "crafts_owner_manage" ON public.crafts;
+CREATE POLICY "crafts_owner_manage" ON public.crafts FOR ALL
+  USING (artisan_id = auth.uid() OR public.is_admin())
+  WITH CHECK (artisan_id = auth.uid() OR public.is_admin());
+
+-- SIN SECURITY DEFINER: is_direct_client_write() depende de current_user.
+CREATE OR REPLACE FUNCTION public.guard_crafts_client_writes()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT (public.is_direct_client_write() AND NOT public.is_admin()) THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status NOT IN ('draft', 'pending_approval')
+       OR NEW.idar_code IS NOT NULL
+       OR NEW.origin_level <> 'declared'
+       OR NEW.is_featured
+       OR NEW.views_count <> 0 THEN
+      RAISE EXCEPTION 'Una artesanía nueva solo puede crearse como borrador o pendiente, sin código IDAR ni campos de gobernanza.'
+        USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- UPDATE: campos inmutables para el cliente
+  IF ROW(NEW.artisan_id, NEW.idar_code, NEW.origin_level, NEW.is_featured, NEW.views_count)
+     IS DISTINCT FROM
+     ROW(OLD.artisan_id, OLD.idar_code, OLD.origin_level, OLD.is_featured, OLD.views_count) THEN
+    RAISE EXCEPTION 'Autoría, código IDAR, nivel de origen y campos de gobernanza solo cambian por flujo autorizado.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- status: mismas transiciones permitidas al creador que en artworks
+  IF NEW.status IS DISTINCT FROM OLD.status AND NOT (
+       (OLD.status = 'draft'            AND NEW.status = 'pending_approval')
+    OR (OLD.status = 'pending_approval' AND NEW.status = 'draft')
+    OR (OLD.status = 'published'        AND NEW.status = 'archived')
+    OR (OLD.status = 'archived'         AND NEW.status = 'draft')
+  ) THEN
+    RAISE EXCEPTION 'Transición de estado no permitida (% → %).', OLD.status, NEW.status
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_crafts_guard_client_writes ON public.crafts;
+CREATE TRIGGER trg_crafts_guard_client_writes
+  BEFORE INSERT OR UPDATE ON public.crafts
+  FOR EACH ROW EXECUTE FUNCTION public.guard_crafts_client_writes();
+
 COMMIT;
