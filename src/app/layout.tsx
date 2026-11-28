@@ -36,6 +36,8 @@ const spaceMono = Space_Mono({
   variable: "--font-space-mono",
 });
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("artium-theme");if(t==="obsidian"||t==="porcelain"){document.documentElement.dataset.theme=t;}}catch(_e){}})();`;
+
 export const metadata: Metadata = {
   title: "ArtiumLabs",
   description:
@@ -50,9 +52,15 @@ export default function RootLayout({
   return (
     <html
       lang="es"
+      data-theme="obsidian"
+      suppressHydrationWarning
       className={`${manrope.variable} ${playfair.variable} ${orbitron.variable} ${spaceMono.variable}`}
     >
-      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="relative min-h-screen bg-background font-sans text-foreground antialiased selection:bg-flame selection:text-background">
+        <div className="noise-overlay" aria-hidden="true" />
         {children}
       </body>
     </html>
