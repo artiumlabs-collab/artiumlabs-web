@@ -121,37 +121,116 @@ supabase/
 └── migrations/                   # Migraciones SQL secuenciales (0001_..., 0002_...)
 
 
-4. Sistema de Diseño y Reglas de UX (Lujo Funcional)
+Sistema de Diseño y Reglas de UX — ArtiumLabs (Museo + Laboratorio + lujo)
+1. Doble Tema Obligatorio y Persistencia de Preferencias
+El sistema soporta dos modos curatoriales completos. Prohibido usar colores hexadecimales sueltos en componentes .tsx; todos los valores viven exclusivamente en src/app/globals.css y se consumen mediante tokens de Tailwind v4.
 
-Doble tema obligatorio (Design Tokens):
+Persistencia de usuario: El usuario puede alternar entre modo oscuro y modo claro en cualquier momento. La preferencia se guarda en localStorage (para visitantes) y se sincroniza en su perfil de base de datos (para usuarios autenticados), inyectando data-theme="obsidian" o data-theme="porcelain" en <html> antes de la hidratación para evitar parpadeos (FOUC).
 
-Obsidian Dark (predeterminado en galerías): Fondo #050505, superficie #111111, borde #242424, texto #F5F5F0, acento dorado #C5A059.
+A. Modo Oscuro (Predeterminado): Obsidian Gallery
+Estética de cámara oscura de museo con telemetría de laboratorio.
 
-Porcelain Light: Fondo #F9F9F7, superficie #FFFFFF, borde #E5E2DC, texto #141414, acento bronce #9A7B40.
+60% Dominante:
 
-Prohibido usar colores hexadecimales arbitrarios sueltos en componentes; usar siempre tokens CSS / clases de Tailwind configuradas.
+Fondo Obsidiana: --artium-black: #05060A (bg-background)
 
-Accesibilidad y conversión en tarjetas (ActionCard):
+Superficie translúcida: rgba(17, 19, 26, 0.72) con desenfoque (bg-surface)
 
-Toda tarjeta debe mostrar botones visibles y clicables (Ver ficha, Solicitar adquisición, Añadir al carrito, Tutorial).
+Borde óptico: rgba(255, 255, 255, 0.09) (border-subtle)
 
-Prohibido ocultar acciones primarias detrás de gestos de "mantener presionado 1 segundo". SwipeCard es únicamente un atajo progresivo en vista inmersiva de /arte (Oleada 2) y nunca reemplaza los botones.
+Texto Blanco Marfil: --artium-ivory: #FAFAFC (text-foreground)
 
-Transparencia de Créditos Artium en /studio:
+30% Secundario (Atmósfera):
 
-Al editar el precio de una obra, mostrar en tiempo real el cálculo automático de Créditos Artium (Q10 c/u) y el nivel de certificación desbloqueado (QR vs. NFC incluido).
+Azul Eléctrico: --artium-electric-blue: #0055FF (bg-electric / text-electric / border-electric)
 
-Paleta 60-30-10 del artista:
+Resplandor cobalto ambiental: rgba(0, 85, 255, 0.28)
 
-Encapsular en variables CSS (--artist-primary, --artist-secondary, --artist-accent) solo dentro del muro /arte/artistas/[slug] con validación WCAG AA (4.5:1 mínimo).
+10% Acento Rebelde y Telemetría:
 
-Open Graph y SSR obligatorio:
+Naranja Llama (CTAs principales): --artium-orange: #FF5500 (bg-flame / text-flame)
 
-Las rutas /arte/[slug], /arte/artistas/[slug], /idar/[code] y /productos/[slug] deben exportar generateMetadata(). Nunca usar enrutamiento por #hash.
+Amarillo Solar (acentos curatoriales y degradados): --artium-yellow: #FFD000 (text-solar / border-solar)
 
-Hero liviano:
+Verde Eléctrico NFC (sellos IDAR, criptografía y estado en vivo): --artium-electric-green: #00FF66 (text-nfc / bg-nfc)
 
-Renderizar primero imagen poster (WebP/AVIF) con priority y cargar el video corto (< 4 MB, muted, playsInline, desde Cloudflare R2) de forma diferida.
+B. Modo Claro (Editorial): Porcelain Lab
+Inspirado en papel de algodón de museo y precisión suiza, calibrado para mantener contraste WCAG AA sin perder el ADN eléctrico de la marca.
+
+60% Dominante:
+
+Fondo Porcelana Cálida: --artium-porcelain: #F7F7F5 (bg-background)
+
+Superficie Cristal Puro: #FFFFFF con sombra difusa suave (bg-surface)
+
+Borde Piedra Caliza: #E4E2DC (border-subtle)
+
+Texto Tinta Obsidiana: --artium-ink: #0A0B10 (text-foreground)
+
+30% Secundario (Atmósfera):
+
+Azul Cobalto Profundo: --artium-cobalt: #0044CC (bg-electric / text-electric / border-electric)
+
+Bruma cobalto ambiental: rgba(0, 68, 204, 0.08)
+
+10% Acento Rebelde y Telemetría (calibrado para fondo claro):
+
+Naranja Bermellón (CTAs principales): --artium-vermilion: #E04300 (bg-flame / text-flame)
+
+Oro Curatorial (texto/bordes) y Amarillo Solar (solo en fondos con texto #0A0B10): #B8860B / #FFD000 (text-solar / border-solar)
+
+Verde Esmeralda NFC (sellos IDAR legibles sobre blanco): --artium-emerald-nfc: #008A3E (text-nfc / bg-nfc), reservando #00FF66 únicamente para indicadores LED activos con borde oscuro.
+
+2. Sistema Tipográfico (next/font/google en src/app/layout.tsx)
+Contraste deliberado entre clasicismo editorial y precisión técnica:
+
+Base UI (font-sans): Manrope (--font-manrope, pesos 300–700) — legibilidad limpia en interfaces y fichas.
+
+Editorial Museo (font-serif-museum): Playfair Display (--font-playfair, normal e itálica, pesos 400/600/700) — títulos de obras, nombres de artistas y citas curatoriales.
+
+Display Laboratorio (font-neo-display): Orbitron (--font-orbitron, pesos 500/700/800) — titulares tecnológicos, métricas y secciones de innovación.
+
+Telemetría / Códigos IDAR (font-mono-tech): Space Mono (--font-space-mono, pesos 400/700) — hashes criptográficos, precios, dimensiones y etiquetas NFC.
+
+3. Atmósfera, Superficies de Alto Impacto y Motor de Impresión (src/app/globals.css)
+Atmósfera viva: Textura de grano analógico SVG (.noise-overlay al 3% de opacidad), orbes difusos en movimiento lento (.orb-float) y luz radial reactiva al cursor (Azul Eléctrico + Naranja en oscuro; destello Cobalto sutil en claro).
+
+Cristal curatorial y profundidad óptica:
+
+.gallery-glass: Paneles flotantes sobre obra real con backdrop-filter: blur(16px) y borde superior iluminado (1px solid rgba(255,255,255,0.14) en oscuro / sombra multicapa en claro) para dar efecto de vidrio biselado.
+
+.gallery-card-glass: Tarjetas con elevación suave (translateY(-4px)) y resplandor de borde Naranja/Solar en :hover.
+
+.neo-dock: Cápsula flotante de navegación y acciones rápidas con efecto magnético sutil.
+
+Acciones y controles:
+
+.artium-cta-flame: Botón degradado Naranja Llama → Amarillo Solar con texto Obsidiana (#05060A) y brillo especular en :hover.
+
+input[type="range"].artium-slider: Deslizadores de precisión con riel iluminado.
+
+Animaciones Mixelab: .wave-motion y .bubble-1 a .bubble-4 para el Matraz Alquímico interactivo.
+
+Motor de impresión (@media print): Hoja Carta vertical (letter portrait, margen 10mm), fondo blanco puro #FFFFFF, texto #09090B, sin .noise-overlay ni sombras, con print-color-adjust: exact para Certificados COA, diplomas y comprobantes.
+
+4. Paleta Personalizable 60-30-10 del Artista (Exclusivo Verificados / Premium)
+Control de acceso (Tier Gating): Únicamente los artistas con cuenta Verificada o plan Premium tienen acceso en /studio al editor de paleta para personalizar cómo los visitantes ven su portafolio público. Los usuarios gratuitos heredan automáticamente el tema activo del visitante (Obsidian Gallery o Porcelain Lab).
+
+Encapsulamiento estricto: Las variables personalizadas (--artist-primary, --artist-secondary, --artist-accent) se inyectan exclusivamente en el contenedor raíz de /arte/artistas/[slug]. Nunca alteran el navbar global, el footer ni el resto de la plataforma.
+
+Validación automática de accesibilidad: Al guardar su paleta en /studio, el sistema calcula en tiempo real la relación de contraste WCAG AA (mínimo 4.5:1) entre fondo y texto. Si una combinación no cumple, se bloquea el guardado y se sugiere el tono ajustado más cercano.
+
+5. Reglas de UX, Accesibilidad y Conversión
+Botones de acción directa (ActionCard): Toda tarjeta de obra, taller o producto debe mostrar sus CTAs principales siempre visibles y clicables (Ver ficha, Solicitar adquisición, Añadir al carrito, Tutorial).
+
+Cero acciones ocultas: Prohibido esconder acciones primarias detrás de gestos de "mantener presionado 1 segundo". SwipeCard es únicamente un atajo progresivo en la vista inmersiva de /arte (Oleada 2) y nunca reemplaza los botones visibles.
+
+Transparencia de Créditos Artium en /studio: Al editar el precio de una obra, la interfaz debe calcular y mostrar en tiempo real los Créditos Artium equivalentes (Q10 c/u) y el nivel de certificación desbloqueado automáticamente (QR vs. NFC incluido).
+
+6. Rendimiento, SEO y Arquitectura Técnica
+Open Graph y SSR obligatorio: Las rutas /arte/[slug], /arte/artistas/[slug], /idar/[code] y /productos/[slug] deben renderizarse en servidor y exportar generateMetadata() con metadatos dinámicos e imágenes Open Graph. Prohibido usar enrutamiento por #hash.
+
+Hero liviano (LCP optimizado): Renderizar primero una imagen poster en formato WebP/AVIF con atributo priority y cargar de forma diferida el video corto de fondo (menos de 4 MB, muted, playsInline, servido desde Cloudflare R2) solo tras la hidratación inicial y respetando prefers-reduced-motion.
 
 5. Reglas de Seguridad, Supabase y RLS (Crítico)
 
