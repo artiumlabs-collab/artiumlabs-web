@@ -1,5 +1,5 @@
 -- ============================================================================
--- ARTIUMLABS v3.1 — SCRIPT DE VERIFICACIÓN MANUAL: 0004_owner_privacy (T1–T28)
+-- ARTIUMLABS v3.1 — SCRIPT DE VERIFICACIÓN MANUAL: 0004_owner_privacy (T1–T29)
 -- Uso: Ejecutar completo en el SQL Editor de Supabase o mediante psql sobre
 --      una BD con 0001 + 0002 + 0003 + 0004 aplicadas. Todo corre dentro de
 --      BEGIN ... ROLLBACK sin dejar datos residuales.
@@ -7,7 +7,12 @@
 
 BEGIN;
 
--- Helper de sesión por usuario (NULL => anon)
+-- Helper de sesión por usuario (NULL => anon).
+-- Nota de auditoría RLS: cada caso ejecuta RLS real combinando SET LOCAL ROLE
+-- (anon / authenticated) con un set_config('request.jwt.claims', ...) distinto
+-- por actor (sub = UUID del usuario) —no únicamente SET ROLE—, de modo que
+-- auth.uid(), is_admin() y owner_identity_visible() evalúan la identidad JWT
+-- efectiva en cada consulta bajo las políticas vigentes.
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p uuid)
 RETURNS void
 LANGUAGE plpgsql
@@ -966,6 +971,110 @@ BEGIN
     'FAIL T28: anon no debe tener escritura en public_artworks.';
 
   RAISE NOTICE 'PASS T28';
+END $$;
+
+-- ============================================================================
+-- T29: E2E complete_ownership_transfer hacia private_collection ->
+--      public_custody_chain enmascara el nuevo eslabón para anon
+--      (to_owner_id IS NULL, to_owner_masked = true), mientras el nuevo titular
+--      (B) sí ve su to_owner_id (to_owner_masked = false)
+-- ============================================================================
+DO $$
+DECLARE
+  v_artwork_id  uuid := 'aaaa0007-7777-4777-8777-777777777777'::uuid;
+  v_transfer_id uuid := 'ee000029-2929-4292-8292-292929292929'::uuid;
+  v_artist_id   uuid := '11111111-1111-4111-8111-111111111111'::uuid;
+  v_buyer_id    uuid := '44444444-4444-4444-8444-444444444444'::uuid;
+  v_admin_id    uuid := '66666666-6666-4666-8666-666666666666'::uuid;
+  v_anon_chain  record;
+  v_anon_found  boolean;
+  v_anon_art    record;
+  v_buyer_chain record;
+  v_buyer_found boolean;
+  v_buyer_art   record;
+BEGIN
+  -- 1. Sembrar obra pública W6 (artista A -> publicada) y transferencia a private_collection
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+
+  INSERT INTO public.artworks (
+    id, artist_id, current_owner_id, title, technique, price_gtq, status,
+    owner_visibility, collection_type, physical_location, market_frozen
+  ) VALUES (
+    v_artwork_id, v_artist_id, v_artist_id,
+    'Obra E2E Privada W6', 'Óleo sobre lienzo', 1000.00, 'published',
+    'public', 'public', 'Taller Cobán', false
+  );
+
+  PERFORM pg_temp.as_user(v_admin_id);
+  PERFORM public.grant_artium_credits(
+    v_buyer_id, 10, 'promo_bonus', 't29-e2e-seed', 't29-e2e-event-0004'
+  );
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+
+  INSERT INTO public.ownership_transfers (
+    id, artwork_id, seller_id, buyer_id, sale_channel,
+    frozen_price_gtq, required_credits, fee_amount_gtq, fee_payer,
+    status, owner_visibility
+  ) VALUES (
+    v_transfer_id, v_artwork_id, v_artist_id, v_buyer_id, 'online_deal',
+    1000.00, 10, 100.00, 'buyer',
+    'awaiting_fee', 'private_collection'
+  );
+
+  -- 2. Comprador B ejecuta complete_ownership_transfer de punta a punta con Créditos Artium
+  PERFORM pg_temp.as_user(v_buyer_id);
+  PERFORM public.complete_ownership_transfer(v_transfer_id, 'artium_credits', NULL, NULL);
+  RESET ROLE;
+
+  -- 3. Verificar como anon: eslabón enmascarado (to_owner_id IS NULL, to_owner_masked = true)
+  PERFORM pg_temp.as_user(NULL);
+  SELECT from_owner_id, to_owner_id, from_owner_masked, to_owner_masked
+    INTO v_anon_chain
+  FROM public.public_custody_chain
+  WHERE artwork_id = v_artwork_id;
+  v_anon_found := FOUND;
+
+  SELECT current_owner_id, owner_masked
+    INTO v_anon_art
+  FROM public.public_artworks
+  WHERE id = v_artwork_id;
+  RESET ROLE;
+
+  ASSERT v_anon_found,
+    'FAIL T29: el nuevo eslabón de W6 no apareció en public_custody_chain para anon.';
+  ASSERT v_anon_chain.from_owner_id = v_artist_id AND v_anon_chain.from_owner_masked IS FALSE,
+    'FAIL T29: from_owner_id (artista A) debió permanecer visible para anon.';
+  ASSERT v_anon_chain.to_owner_id IS NULL AND v_anon_chain.to_owner_masked IS TRUE,
+    'FAIL T29: to_owner_id debió quedar NULL y to_owner_masked = true para anon.';
+  ASSERT v_anon_art.current_owner_id IS NULL AND v_anon_art.owner_masked IS TRUE,
+    'FAIL T29: public_artworks debió enmascarar current_owner_id de W6 para anon.';
+
+  -- 4. Verificar como nuevo titular B: sí ve su to_owner_id en public_custody_chain y su fila base
+  PERFORM pg_temp.as_user(v_buyer_id);
+  SELECT from_owner_id, to_owner_id, from_owner_masked, to_owner_masked
+    INTO v_buyer_chain
+  FROM public.public_custody_chain
+  WHERE artwork_id = v_artwork_id;
+  v_buyer_found := FOUND;
+
+  SELECT current_owner_id, owner_visibility, status
+    INTO v_buyer_art
+  FROM public.artworks
+  WHERE id = v_artwork_id;
+  RESET ROLE;
+
+  ASSERT v_buyer_found,
+    'FAIL T29: el nuevo eslabón de W6 no apareció en public_custody_chain para el nuevo titular B.';
+  ASSERT v_buyer_chain.to_owner_id = v_buyer_id AND v_buyer_chain.to_owner_masked IS FALSE,
+    'FAIL T29: el nuevo titular B no vio su to_owner_id (o to_owner_masked no fue false).';
+  ASSERT v_buyer_art.current_owner_id = v_buyer_id
+     AND v_buyer_art.owner_visibility = 'private_collection'
+     AND v_buyer_art.status = 'sold',
+    'FAIL T29: la fila base de W6 no reflejó titularidad privada de B tras complete_ownership_transfer.';
+
+  RAISE NOTICE 'PASS T29';
 END $$;
 
 RESET ROLE;
