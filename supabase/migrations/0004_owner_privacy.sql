@@ -300,6 +300,12 @@ BEGIN
 END;
 $$;
 
+-- C3: GRANT EXECUTE a authenticated es estrictamente necesario porque
+-- guard_deal_rooms_client_writes() corre como SECURITY INVOKER (requisito para que
+-- is_direct_client_write() evalúe current_user); al ejecutar INSERT en deal_rooms,
+-- PostgreSQL verifica EXECUTE sobre deal_room_seed_from_artwork() contra el rol
+-- authenticated. La barrera pg_trigger_depth() < 1 impide invocarla como RPC
+-- directa desde el cliente (verificado en T25).
 REVOKE ALL ON FUNCTION public.deal_room_seed_from_artwork(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.deal_room_seed_from_artwork(uuid) TO authenticated, service_role;
 
