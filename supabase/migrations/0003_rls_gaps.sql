@@ -166,4 +166,106 @@ CREATE POLICY "courses_admin_manage" ON public.courses FOR ALL
   USING ((instructor_id = auth.uid() AND public.has_role('instructor')) OR public.is_admin())
   WITH CHECK ((instructor_id = auth.uid() AND public.has_role('instructor')) OR public.is_admin());
 
+-- ============================================================================
+-- 3.5 [G5] ARTWORKS: PROTEGER CAMPOS DESCRIPTIVOS FRENTE A DUEÑOS NO ARTISTAS
+-- ============================================================================
+
+-- Reemplaza la función de 0002 (el trigger trg_artworks_guard_client_writes ya
+-- apunta a ella). SIN SECURITY DEFINER: is_direct_client_write() usa current_user.
+CREATE OR REPLACE FUNCTION public.guard_artworks_client_writes()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT (public.is_direct_client_write() AND NOT public.is_admin()) THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status NOT IN ('draft', 'pending_approval')
+       OR NEW.idar_code IS NOT NULL
+       OR NEW.origin_level <> 'declared'
+       OR NEW.is_featured
+       OR NEW.market_frozen
+       OR NEW.is_resale
+       OR COALESCE(NEW.current_valuation_gtq, 0) <> 0
+       OR NEW.views_count <> 0
+       OR NEW.likes_count <> 0 THEN
+      RAISE EXCEPTION 'Una obra nueva solo puede crearse como borrador o pendiente, sin código IDAR ni campos de gobernanza.'
+        USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- UPDATE: campos inmutables para el cliente
+  IF ROW(NEW.artist_id, NEW.current_owner_id, NEW.idar_code, NEW.origin_level, NEW.is_featured,
+         NEW.market_frozen, NEW.current_valuation_gtq, NEW.last_valuation_update,
+         NEW.views_count, NEW.likes_count)
+     IS DISTINCT FROM
+     ROW(OLD.artist_id, OLD.current_owner_id, OLD.idar_code, OLD.origin_level, OLD.is_featured,
+         OLD.market_frozen, OLD.current_valuation_gtq, OLD.last_valuation_update,
+         OLD.views_count, OLD.likes_count) THEN
+    RAISE EXCEPTION 'Propiedad, código IDAR, valuación y campos de gobernanza solo cambian por flujo autorizado.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- status: solo transiciones permitidas al creador/dueño
+  IF NEW.status IS DISTINCT FROM OLD.status AND NOT (
+       (OLD.status = 'draft'            AND NEW.status = 'pending_approval')
+    OR (OLD.status = 'pending_approval' AND NEW.status = 'draft')
+    OR (OLD.status = 'published'        AND NEW.status = 'archived')
+    OR (OLD.status = 'archived'         AND NEW.status = 'draft')
+  ) THEN
+    RAISE EXCEPTION 'Transición de estado no permitida (% → %).', OLD.status, NEW.status
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- price_gtq: solo sin negociación abierta, sin congelamiento y fuera de reserved/sold
+  IF NEW.price_gtq IS DISTINCT FROM OLD.price_gtq AND (
+       OLD.status NOT IN ('draft', 'pending_approval', 'published')
+    OR OLD.market_frozen
+    OR public.artwork_has_open_negotiation(OLD.id)
+  ) THEN
+    RAISE EXCEPTION 'El precio no puede modificarse con la obra reservada, vendida, congelada o en negociación.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- soft-delete: no sobre obras vendidas/reservadas o en negociación
+  IF NEW.deleted_at IS DISTINCT FROM OLD.deleted_at AND (
+       OLD.status IN ('reserved', 'sold')
+    OR public.artwork_has_open_negotiation(OLD.id)
+  ) THEN
+    RAISE EXCEPTION 'No se puede eliminar una obra vendida, reservada o en negociación.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- [G5] Un dueño coleccionista (no artista original) no puede alterar campos
+  -- descriptivos de la obra; conserva únicamente owner_visibility y collection_type.
+  IF auth.uid() IS DISTINCT FROM OLD.artist_id AND
+     ROW(
+       NEW.title, NEW.slug, NEW.technique, NEW.technique_code, NEW.description,
+       NEW.materials, NEW.year_created, NEW.media_urls, NEW.process_media_urls,
+       NEW.audio_statement_url, NEW.process_video_url, NEW.dim_height_cm,
+       NEW.dim_width_cm, NEW.dim_depth_cm, NEW.weight_kg, NEW.is_series,
+       NEW.series_name, NEW.edition_type, NEW.edition_number, NEW.edition_total,
+       NEW.location_id, NEW.physical_location
+     )
+     IS DISTINCT FROM
+     ROW(
+       OLD.title, OLD.slug, OLD.technique, OLD.technique_code, OLD.description,
+       OLD.materials, OLD.year_created, OLD.media_urls, OLD.process_media_urls,
+       OLD.audio_statement_url, OLD.process_video_url, OLD.dim_height_cm,
+       OLD.dim_width_cm, OLD.dim_depth_cm, OLD.weight_kg, OLD.is_series,
+       OLD.series_name, OLD.edition_type, OLD.edition_number, OLD.edition_total,
+       OLD.location_id, OLD.physical_location
+     ) THEN
+    RAISE EXCEPTION 'Solo el artista creador o administración pueden editar los campos descriptivos de la obra.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
 COMMIT;
