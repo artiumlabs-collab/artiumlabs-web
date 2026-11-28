@@ -303,3 +303,135 @@ input[type="range"].artium-slider:focus-visible {
   outline: 2px solid var(--electric);
   outline-offset: 4px;
 }
+
+/* ============================================================================
+   ANIMACIONES MIXELAB — ONDAS Y BURBUJAS (legacy globals.css:116-140, 151-166)
+============================================================================ */
+
+@keyframes liquidWave {
+  0% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-18px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes bubbleRise {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-55px) scale(1.25);
+    opacity: 0;
+  }
+}
+
+.wave-motion {
+  animation: liquidWave 4s ease-in-out infinite;
+}
+
+.bubble-1 {
+  animation: bubbleRise 2.8s ease-in infinite;
+}
+
+.bubble-2 {
+  animation: bubbleRise 3.4s ease-in infinite 0.7s;
+}
+
+.bubble-3 {
+  animation: bubbleRise 2.5s ease-in infinite 1.3s;
+}
+
+.bubble-4 {
+  animation: bubbleRise 3.1s ease-in infinite 1.9s;
+}
+
+/* ============================================================================
+   ACCESIBILIDAD DE MOVIMIENTO (prefers-reduced-motion)
+============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .orb-float,
+  .wave-motion,
+  .bubble-1,
+  .bubble-2,
+  .bubble-3,
+  .bubble-4 {
+    animation: none !important;
+  }
+
+  .gallery-card-glass,
+  .gallery-card-glass:hover,
+  .neo-dock,
+  .neo-dock:hover,
+  .artium-cta-flame,
+  .artium-cta-flame:hover,
+  input[type="range"].artium-slider::-webkit-slider-thumb,
+  input[type="range"].artium-slider::-webkit-slider-thumb:hover,
+  input[type="range"].artium-slider::-moz-range-thumb,
+  input[type="range"].artium-slider::-moz-range-thumb:hover {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   MOTOR DE IMPRESIÓN PROFESIONAL — CARTA VERTICAL (AGENTS §3 + legacy globals.css:202-222)
+============================================================================ */
+
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 10mm;
+  }
+
+  :root,
+  :root[data-theme="obsidian"],
+  :root[data-theme="porcelain"] {
+    --background: #FFFFFF;
+    --surface: #FFFFFF;
+    --foreground: #09090B;
+    --border: var(--artium-limestone);
+    --glass-edge: var(--artium-limestone);
+    --glass-shadow: none;
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #09090B !important;
+    min-height: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .noise-overlay,
+  .orb-float,
+  .neo-dock {
+    display: none !important;
+    background-image: none !important;
+  }
+
+  .gallery-glass,
+  .gallery-card-glass,
+  .artium-cta-flame {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
