@@ -1,37 +1,53 @@
 import type { Metadata } from "next";
-import {
-  Manrope,
-  Orbitron,
-  Playfair_Display,
-  Space_Mono,
-} from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+const manrope = localFont({
+  src: "./fonts/manrope-latin-wght.woff2",
+  weight: "300 700",
+  style: "normal",
   display: "swap",
   variable: "--font-manrope",
 });
 
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  style: ["normal", "italic"],
+const playfair = localFont({
+  src: [
+    {
+      path: "./fonts/playfair-display-latin-wght-normal.woff2",
+      weight: "400 700",
+      style: "normal",
+    },
+    {
+      path: "./fonts/playfair-display-latin-wght-italic.woff2",
+      weight: "400 700",
+      style: "italic",
+    },
+  ],
   display: "swap",
   variable: "--font-playfair",
 });
 
-const orbitron = Orbitron({
-  subsets: ["latin"],
-  weight: ["500", "700", "800"],
+const orbitron = localFont({
+  src: "./fonts/orbitron-latin-wght.woff2",
+  weight: "500 800",
+  style: "normal",
   display: "swap",
   variable: "--font-orbitron",
 });
 
-const spaceMono = Space_Mono({
-  subsets: ["latin"],
-  weight: ["400", "700"],
+const spaceMono = localFont({
+  src: [
+    {
+      path: "./fonts/space-mono-latin-400.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "./fonts/space-mono-latin-700.woff2",
+      weight: "700",
+      style: "normal",
+    },
+  ],
   display: "swap",
   variable: "--font-space-mono",
 });
