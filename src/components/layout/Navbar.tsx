@@ -46,7 +46,7 @@ export function Navbar() {
               <span className="text-lg font-normal tracking-wider text-foreground transition-colors duration-200 group-hover:text-electric motion-reduce:transition-none sm:text-xl">
                 ARTIUM
               </span>
-              <span className="text-[10px] font-normal tracking-[0.34em] text-foreground/75 transition-colors duration-200 group-hover:text-flame motion-reduce:transition-none sm:text-[11px]">
+              <span className="text-[10px] font-normal tracking-[0.34em] text-foreground/80 transition-colors duration-200 group-hover:text-flame motion-reduce:transition-none sm:text-[11px]">
                 -LABS-
               </span>
             </span>

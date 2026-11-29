@@ -53,7 +53,7 @@ const spaceMono = localFont({
 });
 
 const nasalization = localFont({
-  src: "./fonts/Nasalization Rg.otf",
+  src: "./fonts/nasalization-regular.woff2",
   weight: "400",
   style: "normal",
   display: "swap",
