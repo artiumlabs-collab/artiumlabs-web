@@ -92,7 +92,7 @@ export function MobileMenu() {
         aria-label={
           isOpen ? "Cerrar menú de navegación" : "Abrir menú de navegación"
         }
-        className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-subtle bg-surface text-foreground transition-colors hover:border-electric focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+        className="lab-instrument-btn relative z-10 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
       >
         {isOpen ? (
           <svg
@@ -127,8 +127,15 @@ export function MobileMenu() {
       {isOpen ? (
         <div
           id={menuId}
-          className="gallery-glass absolute inset-x-0 top-full z-50 mt-2.5 rounded-2xl p-2.5"
+          className="gallery-glass mobile-menu-enter absolute inset-x-0 top-full z-50 mt-2.5 rounded-2xl p-3"
         >
+          <div
+            aria-hidden="true"
+            className="mb-2 flex items-center justify-between border-b border-subtle px-2 pb-2 font-mono-tech text-[11px] tracking-widest text-foreground/70 uppercase"
+          >
+            <span>Navegación</span>
+            <span>04</span>
+          </div>
           <nav aria-label="Navegación móvil">
             <ul className="flex flex-col gap-1">
               {NAV_ITEMS.map((item, index) => {
@@ -143,14 +150,14 @@ export function MobileMenu() {
                       onClick={() => setIsOpen(false)}
                       className={
                         active
-                          ? "flex min-h-11 items-center justify-between rounded-xl border border-electric/45 bg-electric/12 px-3.5 py-3 text-sm font-medium text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
-                          : "flex min-h-11 items-center justify-between rounded-xl border border-transparent px-3.5 py-3 text-sm font-medium text-foreground/85 transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+                          ? "nav-pill-active flex min-h-11 items-center justify-between rounded-xl border px-3.5 py-3 text-sm font-semibold text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+                          : "flex min-h-11 items-center justify-between rounded-xl border border-transparent px-3.5 py-3 text-sm font-medium text-foreground/85 transition-all duration-200 hover:border-subtle hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
                       }
                     >
                       <span className="flex items-center gap-3">
                         <span
                           aria-hidden="true"
-                          className="font-mono-tech text-xs text-foreground/65"
+                          className="font-mono-tech text-xs text-foreground/70"
                         >
                           {indexLabel}
                         </span>
@@ -159,7 +166,7 @@ export function MobileMenu() {
                       {active ? (
                         <span
                           aria-hidden="true"
-                          className="h-2 w-2 rounded-full bg-electric"
+                          className="h-2 w-2 rounded-full bg-electric ring-2 ring-electric/25"
                         />
                       ) : null}
                     </Link>

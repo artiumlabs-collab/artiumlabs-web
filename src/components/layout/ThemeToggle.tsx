@@ -50,17 +50,17 @@ export function ThemeToggle() {
       onClick={handleToggle}
       aria-label="Alternar tema visual"
       aria-pressed={isPorcelain}
-      className="inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-subtle bg-surface px-2.5 font-mono-tech text-xs tracking-wider text-foreground transition-colors hover:border-electric focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none sm:px-3.5"
+      className="lab-instrument-btn group inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-2.5 font-mono-tech text-xs tracking-wider text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none sm:px-3.5"
     >
       <span
         aria-hidden="true"
-        className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-foreground/40 bg-background"
+        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-foreground/20 bg-background/90 shadow-inner transition-colors duration-200 group-hover:border-electric/60 motion-reduce:transition-none"
       >
         <span
           className={
             isPorcelain
-              ? "h-2 w-2 rounded-full bg-flame"
-              : "h-2 w-2 rounded-full bg-solar-fill"
+              ? "h-2.5 w-2.5 rounded-full bg-flame ring-2 ring-flame/25 transition-all duration-200 motion-reduce:transition-none"
+              : "h-2.5 w-2.5 rounded-full bg-solar-fill ring-2 ring-solar/25 transition-all duration-200 motion-reduce:transition-none"
           }
         />
       </span>
