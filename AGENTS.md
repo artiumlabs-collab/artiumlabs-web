@@ -82,7 +82,7 @@ src/
 │           └── recurrente/route.ts  # Webhook idempotente (orders, credit_pack, ownership_transfer)
 ├── components/
 │   ├── ui/                       # Componentes base shadcn/ui
-│   ├── layout/                   # Navbar (7 secciones), ThemeToggle, Footer
+│   ├── layout/                   # Navbar (4 pilares + marca a /), NavLinks, MobileMenu, ThemeToggle, Footer
 │   ├── cards/                    # ActionCard (botones siempre visibles), SwipeCard (Oleada 2)
 │   └── features/                 # Componentes por dominio (idar, feria, credits, featured, checkout)
 ├── lib/
@@ -98,6 +98,8 @@ supabase/
 │   └── _rollback/                # Scripts de rollback manuales
 └── tests/                        # Suites SQL transaccionales (BEGIN ... ROLLBACK)
 ```
+
+- **Navegación principal (`Navbar`):** Expone exactamente **4 pilares** (`Arte` → `/arte`, `Empresas` → `/empresas`, `Productos` → `/productos`, `Academy` → `/academy`) más el enlace de marca (`ARTIUM / -LABS-`) hacia `/`. La sección `/artesanias` puede abrir la pestaña de artesanías dentro de `/arte` o mantener acceso directo coherente sin sobrecargar el Navbar.
 
 ---
 
@@ -139,18 +141,19 @@ Inspirado en papel de algodón de museo y precisión suiza, calibrado para mante
   - Verde Esmeralda NFC (sellos IDAR legibles sobre blanco): `--artium-emerald-nfc: #008A3E` (`text-nfc` / `bg-nfc`), reservando `#00FF66` únicamente para indicadores LED activos con borde oscuro.
 
 ### 4.2 Sistema Tipográfico (`next/font/local` en `src/app/layout.tsx`)
-Las 4 fuentes se sirven localmente desde `src/app/fonts/*.woff2` para garantizar builds determinísticos en Vercel sin llamadas externas a Google Fonts:
+Las 5 fuentes se sirven localmente desde `src/app/fonts/*.woff2` para garantizar builds determinísticos en Vercel sin llamadas externas a Google Fonts:
 - **Base UI (`font-sans`):** Manrope (`--font-manrope`, pesos 300–700) — legibilidad limpia en interfaces y fichas.
-- **Editorial Museo (`font-serif-museum`):** Playfair Display (`--font-playfair`, normal e itálica, pesos 400–700) — títulos de obras, nombres de artistas y citas curatoriales.
+- **Editorial Museo (`font-serif-museum`):** Playfair Display (`--font-playfair`, normal e itálica, pesos 400–700) — títulos de obras, nombres de artistas, enlaces principales del Navbar y citas curatoriales.
 - **Display Laboratorio (`font-neo-display`):** Orbitron (`--font-orbitron`, pesos 500–800) — titulares tecnológicos, métricas y secciones de innovación.
-- **Telemetría / Códigos IDAR (`font-mono-tech`):** Space Mono (`--font-space-mono`, pesos 400/700) — hashes criptográficos, precios, dimensiones y etiquetas NFC.
+- **Marca / Wordmark (`font-nasalization` / `--font-brand`):** Nasalization (`src/app/fonts/nasalization-regular.woff2`, `--font-nasalization`, peso 400; licencia comercial confirmada para `artiumlabs.lat`) — wordmark apilado `ARTIUM / -LABS-` en el Navbar.
+- **Telemetría / Códigos IDAR (`font-mono-tech`):** Space Mono (`--font-space-mono`, pesos 400/700) — hashes criptográficos, precios, dimensiones, etiquetas NFC y controles técnicos (`ThemeToggle`, índices `01–04`).
 
 ### 4.3 Atmósfera, Superficies de Alto Impacto y Motor de Impresión (`src/app/globals.css`)
 - **Atmósfera viva:** Textura de grano analógico SVG (`.noise-overlay` al 3% de opacidad), orbes difusos en movimiento lento (`.orb-float`) y luz radial reactiva al cursor (Azul Eléctrico + Naranja en oscuro; destello Cobalto sutil en claro).
 - **Cristal curatorial y profundidad óptica:**
-  - `.gallery-glass`: Paneles flotantes sobre obra real con `backdrop-filter: blur(16px)` y borde superior iluminado (`1px solid rgba(255,255,255,0.14)` en oscuro / sombra multicapa en claro).
+  - `.gallery-glass`: Paneles flotantes sobre obra real con `backdrop-filter: blur(16px) saturate(155%)` (`var(--glass-blur)`) y borde superior iluminado (`1px solid rgba(255,255,255,0.28)` en oscuro / sombra multicapa en claro), sin duplicar filtros SVG `feTurbulence` sobre `.noise-overlay`.
   - `.gallery-card-glass`: Tarjetas con elevación suave (`translateY(-4px)`) y resplandor de borde Naranja/Solar en `:hover`.
-  - `.neo-dock`: Cápsula flotante de navegación y acciones rápidas con efecto magnético sutil.
+  - `.neo-dock`: Cápsula flotante de navegación y acciones rápidas con `backdrop-filter: blur(16px) saturate(155%)` (`var(--glass-blur)`), reflejo óptico CSS y efecto sutil en `:hover` respetando `prefers-reduced-motion`.
 - **Acciones y controles:**
   - `.artium-cta-flame`: Botón degradado Naranja Llama → Amarillo Solar con texto Obsidiana (`#05060A`) y brillo especular en `:hover`.
   - `input[type="range"].artium-slider`: Deslizadores de precisión con riel iluminado.
