@@ -131,7 +131,7 @@ export function MobileMenu() {
         >
           <div
             aria-hidden="true"
-            className="mb-2 flex items-center justify-between border-b border-subtle px-2 pb-2 font-mono-tech text-[11px] tracking-widest text-foreground/70 uppercase"
+            className="mb-2 flex items-center justify-between border-b border-subtle px-2 pb-2 font-mono-tech text-[11px] tracking-widest text-foreground/75 uppercase"
           >
             <span>Navegación</span>
             <span>04</span>
@@ -160,7 +160,7 @@ export function MobileMenu() {
                           className={
                             active
                               ? "font-mono-tech text-xs text-electric"
-                              : "font-mono-tech text-xs text-foreground/70 transition-colors duration-200 group-hover:text-electric motion-reduce:transition-none"
+                              : "font-mono-tech text-xs text-foreground/75 transition-colors duration-200 group-hover:text-electric motion-reduce:transition-none"
                           }
                         >
                           {indexLabel}
