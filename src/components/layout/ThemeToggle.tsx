@@ -54,17 +54,19 @@ export function ThemeToggle() {
     >
       <span
         aria-hidden="true"
-        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-foreground/20 bg-background/90 shadow-inner transition-colors duration-200 group-hover:border-electric/60 motion-reduce:transition-none"
+        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-electric/35 bg-background/90 shadow-inner transition-colors duration-200 group-hover:border-electric motion-reduce:transition-none"
       >
         <span
           className={
             isPorcelain
-              ? "h-2.5 w-2.5 rounded-full bg-flame ring-2 ring-flame/25 transition-all duration-200 motion-reduce:transition-none"
-              : "h-2.5 w-2.5 rounded-full bg-solar-fill ring-2 ring-solar/25 transition-all duration-200 motion-reduce:transition-none"
+              ? "h-2.5 w-2.5 rounded-full bg-flame ring-2 ring-flame/30 transition-all duration-200 motion-reduce:transition-none"
+              : "h-2.5 w-2.5 rounded-full bg-solar-fill ring-2 ring-flame/30 transition-all duration-200 motion-reduce:transition-none"
           }
         />
       </span>
-      <span className="hidden sm:inline">{label}</span>
+      <span className="hidden text-foreground/90 transition-colors duration-200 group-hover:text-foreground motion-reduce:transition-none sm:inline">
+        {label}
+      </span>
     </button>
   );
 }

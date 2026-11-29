@@ -23,16 +23,16 @@ export function NavLinks() {
               aria-current={active ? "page" : undefined}
               className={
                 active
-                  ? "nav-pill-active inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold tracking-wide text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
-                  : "group inline-flex items-center gap-2 rounded-full border border-transparent px-4 py-2 text-sm font-medium tracking-wide text-foreground/75 transition-all duration-200 hover:border-subtle hover:bg-foreground/[0.06] hover:text-foreground hover:shadow-[inset_0_1px_0_0_var(--glass-edge)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+                  ? "nav-pill-active inline-flex items-center gap-2 rounded-full border px-4 py-2 font-serif-museum text-[15px] font-semibold tracking-wide text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+                  : "group inline-flex items-center gap-2 rounded-full border border-transparent px-4 py-2 font-serif-museum text-[15px] font-medium tracking-wide text-foreground/80 transition-all duration-200 hover:border-electric/30 hover:bg-foreground/[0.06] hover:text-foreground hover:shadow-[inset_0_1px_0_0_var(--glass-edge)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
               }
             >
               <span
                 aria-hidden="true"
                 className={
                   active
-                    ? "h-1.5 w-1.5 rounded-full bg-electric ring-2 ring-electric/25"
-                    : "h-1.5 w-1.5 rounded-full bg-electric/0 transition-colors duration-200 group-hover:bg-electric/45 motion-reduce:transition-none"
+                    ? "h-1.5 w-1.5 rounded-full bg-flame ring-2 ring-electric/40"
+                    : "h-1.5 w-1.5 rounded-full bg-flame/0 transition-colors duration-200 group-hover:bg-flame/80 motion-reduce:transition-none"
                 }
               />
               <span>{item.label}</span>
