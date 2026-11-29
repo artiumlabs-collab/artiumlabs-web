@@ -121,9 +121,9 @@ Estética de cámara oscura de museo con telemetría de laboratorio.
   - Azul Eléctrico: `--artium-electric-blue: #0055FF` (`bg-electric` / `text-electric` / `border-electric`)
   - Resplandor cobalto ambiental: `rgba(0, 85, 255, 0.28)`
 - **10% Acento Rebelde y Telemetría:**
-  - Naranja Llama (CTAs principales): `--artium-orange: #FF5500` (`bg-flame` / `text-flame`)
+  - Naranja Llama (CTAs principales): `--artium-orange: #FF5500` (`--flame` / `--flame-text`, `bg-flame` / `text-flame`)
   - Amarillo Solar (acentos curatoriales y degradados): `--artium-yellow: #FFD000` (`text-solar` / `border-solar`)
-  - Verde Eléctrico NFC (sellos IDAR, criptografía y estado en vivo): `--artium-electric-green: #00FF66` (`text-nfc` / `bg-nfc`)
+  - Verde Eléctrico NFC (sellos IDAR, criptografía y estado en vivo): `--artium-electric-green: #00FF66` (`--nfc` / `--nfc-text`, `text-nfc` / `bg-nfc`)
 
 #### B. Modo Claro (Editorial): Porcelain Lab
 Inspirado en papel de algodón de museo y precisión suiza, calibrado para mantener contraste WCAG AA sin perder el ADN eléctrico de la marca.
@@ -136,9 +136,18 @@ Inspirado en papel de algodón de museo y precisión suiza, calibrado para mante
   - Azul Cobalto Profundo: `--artium-cobalt: #0044CC` (`bg-electric` / `text-electric` / `border-electric`)
   - Bruma cobalto ambiental: `rgba(0, 68, 204, 0.08)`
 - **10% Acento Rebelde y Telemetría (calibrado para fondo claro):**
-  - Naranja Bermellón (CTAs principales): `--artium-vermilion: #E04300` (`bg-flame` / `text-flame`)
+  - Naranja Bermellón (rellenos, CTAs y bordes): `--artium-vermilion: #E04300` (`--flame`, `bg-flame` / `border-flame`). Se conserva intacto para rellenos, degradados y bordes; no usar en texto pequeño sobre Porcelain (`3.94:1` sobre `#F7F7F5`, `4.22:1` sobre `#FFFFFF`).
+  - Naranja Bermellón Texto WCAG AA: `--artium-vermilion-text: #C23A00` (`--flame-text`; **`5.02:1`** sobre `#F7F7F5` y **`5.39:1`** sobre `#FFFFFF`). En Porcelain, `text-flame` y todo texto pequeño de acento naranja deben usar `--flame-text` (o mapearse directamente a este token).
   - Oro Curatorial (texto/bordes) y Amarillo Solar (solo en fondos con texto `#0A0B10`): `#B8860B` / `#FFD000` (`text-solar` / `border-solar`)
-  - Verde Esmeralda NFC (sellos IDAR legibles sobre blanco): `--artium-emerald-nfc: #008A3E` (`text-nfc` / `bg-nfc`), reservando `#00FF66` únicamente para indicadores LED activos con borde oscuro.
+  - Verde Esmeralda NFC (rellenos, sellos gráficos, LEDs y bordes): `--artium-emerald-nfc: #008A3E` (`--nfc`, `bg-nfc` / `border-nfc`), reservando `#00FF66` (`--nfc-led`) únicamente para indicadores LED activos con borde oscuro. No usar `#008A3E` en texto pequeño sobre Porcelain (`4.16:1` sobre `#F7F7F5`, `4.46:1` sobre `#FFFFFF`).
+  - Verde Esmeralda NFC Texto WCAG AA: `--artium-emerald-nfc-text: #007A36` (`--nfc-text`; **`5.10:1`** sobre `#F7F7F5` y **`5.47:1`** sobre `#FFFFFF`). En Porcelain, `text-nfc` y todo texto pequeño de telemetría/verificación NFC deben usar `--nfc-text` (o mapearse directamente a este token).
+
+| Token (Porcelain) | Hex | Contraste vs `#F7F7F5` | Contraste vs `#FFFFFF` | Uso permitido |
+| :--- | :--- | :---: | :---: | :--- |
+| `--nfc` | `#008A3E` | `4.16:1` | `4.46:1` | Rellenos, iconos/sellos grandes, LEDs y bordes |
+| `--nfc-text` | `#007A36` | **`5.10:1`** | **`5.47:1`** | Texto pequeño (`text-nfc`), telemetría y etiquetas WCAG AA (`>= 4.8:1`) |
+| `--flame` | `#E04300` | `3.94:1` | `4.22:1` | Rellenos, degradados CTA y bordes |
+| `--flame-text` | `#C23A00` | **`5.02:1`** | **`5.39:1`** | Texto pequeño (`text-flame`), enlaces y avisos WCAG AA (`>= 4.8:1`) |
 
 ### 4.2 Sistema Tipográfico (`next/font/local` en `src/app/layout.tsx`)
 Las 5 fuentes se sirven localmente desde `src/app/fonts/*.woff2` para garantizar builds determinísticos en Vercel sin llamadas externas a Google Fonts:
