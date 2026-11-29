@@ -134,7 +134,7 @@ export function MobileMenu() {
             className="mb-2 flex items-center justify-between border-b border-subtle px-2 pb-2 font-mono-tech text-[11px] tracking-widest text-foreground/75 uppercase"
           >
             <span>Navegación</span>
-            <span>04</span>
+            <span>{String(NAV_ITEMS.length).padStart(2, "0")}</span>
           </div>
           <nav aria-label="Navegación móvil">
             <ul className="flex flex-col gap-1">
