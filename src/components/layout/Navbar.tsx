@@ -16,6 +16,7 @@ export function Navbar() {
 
           <Link
             href="/"
+            aria-label="ARTIUMLABS — Inicio"
             className="group relative z-10 inline-flex min-h-11 min-w-0 items-center gap-2.5 rounded-full px-1.5 text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
           >
             <span
@@ -35,8 +36,16 @@ export function Navbar() {
               </svg>
               <span className="absolute h-2 w-2 rounded-full bg-flame ring-2 ring-flame/25 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none motion-reduce:transform-none" />
             </span>
-            <span className="truncate font-nasalization text-base font-normal tracking-[0.11em] text-foreground transition-colors duration-200 group-hover:text-electric motion-reduce:transition-none sm:text-[17px]">
-              Artiumlabs
+            <span
+              aria-hidden="true"
+              className="flex flex-col items-center justify-center gap-[3px] font-nasalization leading-none uppercase"
+            >
+              <span className="text-[15px] font-normal tracking-[0.16em] text-foreground transition-colors duration-200 group-hover:text-electric motion-reduce:transition-none sm:text-base">
+                ARTIUM
+              </span>
+              <span className="text-[9px] font-normal tracking-[0.34em] text-foreground/80 transition-colors duration-200 group-hover:text-electric motion-reduce:transition-none sm:text-[10px]">
+                -LABS-
+              </span>
             </span>
           </Link>
 
