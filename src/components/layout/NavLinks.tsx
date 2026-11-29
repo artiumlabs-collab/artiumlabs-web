@@ -1,0 +1,45 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { NAV_ITEMS } from "./nav-items";
+
+function isActiveRoute(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function NavLinks() {
+  const pathname = usePathname();
+
+  return (
+    <ul className="flex items-center gap-1.5">
+      {NAV_ITEMS.map((item) => {
+        const active = isActiveRoute(pathname, item.href);
+
+        return (
+          <li key={item.id}>
+            <Link
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={
+                active
+                  ? "nav-pill-active inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold tracking-wide text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+                  : "group inline-flex items-center gap-2 rounded-full border border-transparent px-4 py-2 text-sm font-medium tracking-wide text-foreground/75 transition-all duration-200 hover:border-subtle hover:bg-foreground/[0.06] hover:text-foreground hover:shadow-[inset_0_1px_0_0_var(--glass-edge)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+              }
+            >
+              <span
+                aria-hidden="true"
+                className={
+                  active
+                    ? "h-1.5 w-1.5 rounded-full bg-electric ring-2 ring-electric/25"
+                    : "h-1.5 w-1.5 rounded-full bg-electric/0 transition-colors duration-200 group-hover:bg-electric/45 motion-reduce:transition-none"
+                }
+              />
+              <span>{item.label}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
