@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --conditions=react-server --import ./scripts/node-ts-register.mjs --test 'src/**/__tests__/*.test.ts'"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
