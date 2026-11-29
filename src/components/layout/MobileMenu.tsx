@@ -92,7 +92,7 @@ export function MobileMenu() {
         aria-label={
           isOpen ? "Cerrar menú de navegación" : "Abrir menú de navegación"
         }
-        className="lab-instrument-btn relative z-10 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+        className="lab-instrument-btn relative z-10 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground transition-all duration-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none motion-reduce:transform-none"
       >
         {isOpen ? (
           <svg

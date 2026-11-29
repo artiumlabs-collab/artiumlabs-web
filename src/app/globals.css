@@ -111,6 +111,7 @@
   --font-sans: var(--font-manrope), sans-serif;
   --font-serif-museum: var(--font-playfair), Georgia, serif;
   --font-neo-display: var(--font-orbitron), sans-serif;
+  --font-brand: var(--font-nasalization, var(--font-orbitron)), sans-serif;
   --font-mono-tech: var(--font-space-mono), monospace;
   --font-mono: var(--font-space-mono), monospace;
 }
@@ -163,18 +164,18 @@ html {
   isolation: isolate;
   background: linear-gradient(
     145deg,
-    color-mix(in srgb, var(--artium-black) 92%, var(--electric)) 0%,
-    color-mix(in srgb, var(--artium-black) 95%, transparent) 100%
+    rgba(20, 24, 36, 0.78) 0%,
+    rgba(10, 12, 19, 0.84) 100%
   );
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-top: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.05),
-    0 24px 60px -15px rgba(0, 0, 0, 0.9),
-    0 0 40px -18px rgba(0, 85, 255, 0.28);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.04),
+    0 22px 54px -16px rgba(0, 0, 0, 0.85),
+    0 0 36px -18px rgba(0, 85, 255, 0.24);
 }
 
 .gallery-glass::before {
@@ -184,28 +185,28 @@ html {
   border-radius: inherit;
   pointer-events: none;
   z-index: -1;
-  opacity: 0.045;
+  opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='fg'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23fg)'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="porcelain"] .gallery-glass {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--surface) 96%, transparent) 0%,
-    color-mix(in srgb, var(--artium-porcelain) 95%, var(--surface)) 100%
+    color-mix(in srgb, var(--surface) 84%, transparent) 0%,
+    color-mix(in srgb, var(--artium-porcelain) 80%, transparent) 100%
   );
-  border-color: color-mix(in srgb, var(--artium-ink) 12%, var(--artium-limestone));
-  border-top-color: rgba(255, 255, 255, 0.98);
+  border-color: color-mix(in srgb, var(--artium-ink) 11%, var(--artium-limestone));
+  border-top-color: rgba(255, 255, 255, 0.92);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.98),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
     inset 0 -1px 0 0 rgba(10, 11, 16, 0.05),
-    0 2px 4px rgba(10, 11, 16, 0.06),
-    0 18px 40px -10px rgba(10, 11, 16, 0.16),
-    0 24px 48px -18px rgba(0, 68, 204, 0.14);
+    0 2px 4px rgba(10, 11, 16, 0.05),
+    0 16px 36px -10px rgba(10, 11, 16, 0.14),
+    0 22px 44px -18px rgba(0, 68, 204, 0.12);
 }
 
 :root[data-theme="porcelain"] .gallery-glass::before {
-  opacity: 0.035;
+  opacity: 0.03;
 }
 
 .gallery-card-glass {
@@ -246,26 +247,26 @@ html {
     0 0 28px -8px color-mix(in srgb, var(--flame) 22%, transparent);
 }
 
-/* Cápsula flotante de navegación — cristal esmerilado con grano y volumen óptico */
+/* Cápsula flotante de navegación — glassmorphism equilibrado con textura sutil */
 .neo-dock {
   isolation: isolate;
   background: linear-gradient(
     180deg,
-    rgba(24, 28, 40, 0.88) 0%,
-    rgba(11, 13, 20, 0.92) 100%
+    rgba(22, 26, 38, 0.68) 0%,
+    rgba(10, 12, 19, 0.76) 100%
   );
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.26),
     inset 0 -1px 0 0 rgba(255, 255, 255, 0.05),
-    0 18px 42px -12px rgba(0, 0, 0, 0.85),
-    0 4px 16px -4px rgba(0, 0, 0, 0.6),
-    0 0 28px -6px color-mix(in srgb, var(--electric) 24%, transparent);
+    0 16px 38px -12px rgba(0, 0, 0, 0.8),
+    0 4px 14px -4px rgba(0, 0, 0, 0.55),
+    0 0 26px -8px color-mix(in srgb, var(--electric) 22%, transparent);
   transition:
-    border-color 0.25s ease,
-    box-shadow 0.25s ease;
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .neo-dock::before {
@@ -275,83 +276,83 @@ html {
   border-radius: inherit;
   pointer-events: none;
   z-index: -1;
-  opacity: 0.045;
+  opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='ndg'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23ndg)'/%3E%3C/svg%3E");
 }
 
 .neo-dock:hover {
-  border-color: color-mix(in srgb, var(--electric) 48%, rgba(255, 255, 255, 0.16));
+  border-color: color-mix(in srgb, var(--electric) 45%, rgba(255, 255, 255, 0.18));
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.3),
     inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
-    0 20px 46px -12px rgba(0, 0, 0, 0.88),
-    0 4px 16px -4px rgba(0, 0, 0, 0.65),
-    0 0 34px -6px color-mix(in srgb, var(--electric) 32%, transparent);
+    0 18px 42px -12px rgba(0, 0, 0, 0.84),
+    0 4px 16px -4px rgba(0, 0, 0, 0.6),
+    0 0 32px -6px color-mix(in srgb, var(--electric) 30%, transparent);
 }
 
 :root[data-theme="porcelain"] .neo-dock {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--surface) 95%, transparent) 0%,
-    color-mix(in srgb, var(--artium-porcelain) 93%, var(--surface)) 100%
+    color-mix(in srgb, var(--surface) 78%, transparent) 0%,
+    color-mix(in srgb, var(--artium-porcelain) 74%, transparent) 100%
   );
   border-color: color-mix(in srgb, var(--artium-ink) 11%, var(--artium-limestone));
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
     inset 0 -1px 0 0 rgba(10, 11, 16, 0.05),
     0 1px 2px rgba(10, 11, 16, 0.06),
-    0 12px 30px -8px rgba(10, 11, 16, 0.13),
-    0 22px 46px -16px rgba(0, 68, 204, 0.12);
+    0 10px 28px -8px rgba(10, 11, 16, 0.12),
+    0 20px 42px -16px rgba(0, 68, 204, 0.12);
 }
 
 :root[data-theme="porcelain"] .neo-dock::before {
-  opacity: 0.035;
+  opacity: 0.03;
 }
 
 :root[data-theme="porcelain"] .neo-dock:hover {
-  border-color: color-mix(in srgb, var(--electric) 38%, var(--artium-limestone));
+  border-color: color-mix(in srgb, var(--electric) 36%, var(--artium-limestone));
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 1),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.98),
     inset 0 -1px 0 0 rgba(10, 11, 16, 0.06),
     0 2px 4px rgba(10, 11, 16, 0.06),
-    0 14px 34px -8px rgba(10, 11, 16, 0.14),
-    0 24px 48px -16px rgba(0, 68, 204, 0.16);
+    0 12px 32px -8px rgba(10, 11, 16, 0.14),
+    0 22px 46px -16px rgba(0, 68, 204, 0.16);
 }
 
 /* Superficies táctiles para controles del Navbar (NavLinks, ThemeToggle, MobileMenu) */
 .nav-pill-active {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--electric) 18%, transparent) 0%,
-    color-mix(in srgb, var(--electric) 10%, transparent) 100%
+    color-mix(in srgb, var(--electric) 20%, transparent) 0%,
+    color-mix(in srgb, var(--electric) 11%, transparent) 100%
   );
-  border-color: color-mix(in srgb, var(--electric) 52%, transparent);
+  border-color: color-mix(in srgb, var(--electric) 54%, transparent);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-    0 0 18px -6px color-mix(in srgb, var(--electric) 45%, transparent);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    0 0 18px -6px color-mix(in srgb, var(--electric) 48%, transparent);
 }
 
 :root[data-theme="porcelain"] .nav-pill-active {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--electric) 12%, var(--surface)) 0%,
+    color-mix(in srgb, var(--electric) 13%, var(--surface)) 0%,
     color-mix(in srgb, var(--electric) 7%, var(--surface)) 100%
   );
-  border-color: color-mix(in srgb, var(--electric) 38%, transparent);
+  border-color: color-mix(in srgb, var(--electric) 40%, transparent);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
-    0 2px 10px -4px color-mix(in srgb, var(--electric) 25%, transparent);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
+    0 2px 10px -4px color-mix(in srgb, var(--electric) 26%, transparent);
 }
 
 .lab-instrument-btn {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.07) 0%,
+    rgba(255, 255, 255, 0.08) 0%,
     rgba(255, 255, 255, 0.02) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
     inset 0 -1px 0 0 rgba(0, 0, 0, 0.35),
     0 2px 6px -2px rgba(0, 0, 0, 0.55);
 }
@@ -359,15 +360,15 @@ html {
 .lab-instrument-btn:hover {
   border-color: color-mix(in srgb, var(--electric) 65%, transparent);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.26),
     inset 0 -1px 0 0 rgba(0, 0, 0, 0.35),
-    0 0 16px -4px color-mix(in srgb, var(--electric) 42%, transparent);
+    0 0 16px -4px color-mix(in srgb, var(--electric) 44%, transparent);
 }
 
 :root[data-theme="porcelain"] .lab-instrument-btn {
   background: linear-gradient(
     180deg,
-    var(--surface) 0%,
+    color-mix(in srgb, var(--surface) 92%, transparent) 0%,
     color-mix(in srgb, var(--artium-porcelain) 82%, var(--artium-limestone)) 100%
   );
   border-color: color-mix(in srgb, var(--artium-ink) 12%, var(--artium-limestone));
@@ -381,7 +382,7 @@ html {
   border-color: color-mix(in srgb, var(--electric) 55%, transparent);
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 1),
-    0 2px 10px -3px color-mix(in srgb, var(--electric) 26%, transparent);
+    0 2px 10px -3px color-mix(in srgb, var(--electric) 28%, transparent);
 }
 
 @keyframes mobileMenuReveal {

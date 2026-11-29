@@ -50,7 +50,7 @@ export function ThemeToggle() {
       onClick={handleToggle}
       aria-label="Alternar tema visual"
       aria-pressed={isPorcelain}
-      className="lab-instrument-btn group inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-2.5 font-mono-tech text-xs tracking-wider text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none sm:px-3.5"
+      className="lab-instrument-btn group inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-2.5 font-mono-tech text-xs tracking-wider text-foreground transition-all duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none motion-reduce:transform-none sm:px-3.5"
     >
       <span
         aria-hidden="true"

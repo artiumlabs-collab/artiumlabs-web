@@ -52,6 +52,22 @@ const spaceMono = localFont({
   variable: "--font-space-mono",
 });
 
+/*
+ * Ranura lista para el wordmark de marca `Artiumlabs` (Nasalization):
+ * Cuando subas `src/app/fonts/nasalization.woff2` (o `.otf` / `.ttf`),
+ * descomenta este bloque y agrega `${nasalization.variable}` al `className`
+ * de `<html>`. Mientras tanto `--font-brand` en `globals.css` cae de forma
+ * segura en `--font-orbitron` (`font-neo-display`) sin romper `next build`.
+ *
+ * const nasalization = localFont({
+ *   src: "./fonts/nasalization.woff2",
+ *   weight: "400",
+ *   style: "normal",
+ *   display: "swap",
+ *   variable: "--font-nasalization",
+ * });
+ */
+
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("artium-theme");if(t==="obsidian"||t==="porcelain"){document.documentElement.dataset.theme=t;}}catch(_e){}})();`;
 
 export const metadata: Metadata = {
