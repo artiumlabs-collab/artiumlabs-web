@@ -35,7 +35,7 @@ export function Navbar() {
               </svg>
               <span className="absolute h-2 w-2 rounded-full bg-flame ring-2 ring-flame/25 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none motion-reduce:transform-none" />
             </span>
-            <span className="truncate font-brand text-[15px] font-semibold tracking-[0.14em] text-foreground transition-colors duration-200 group-hover:text-electric motion-reduce:transition-none sm:text-base">
+            <span className="truncate font-nasalization text-base font-normal tracking-[0.11em] text-foreground transition-colors duration-200 group-hover:text-electric motion-reduce:transition-none sm:text-[17px]">
               Artiumlabs
             </span>
           </Link>
