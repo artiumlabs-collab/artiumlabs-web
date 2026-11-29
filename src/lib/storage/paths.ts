@@ -228,24 +228,6 @@ export function buildCourseContentPath(
     : `${courseId}/${fileId}.${ext}`;
 }
 
-export interface BuildCoaPdfPathParams {
-  readonly artworkId: string;
-  readonly version: number;
-}
-
-/**
- * `coa-pdfs`: `{artworkId}/coa-v{version}.pdf`
- */
-export function buildCoaPdfPath(params: BuildCoaPdfPathParams): string {
-  const artworkId = assertUuid(params.artworkId, "artworkId");
-  if (!Number.isInteger(params.version) || params.version < 1) {
-    throw new Error(
-      `"version" debe ser un entero positivo (>= 1); se recibió "${String(params.version)}".`,
-    );
-  }
-  return `${artworkId}/coa-v${params.version}.pdf`;
-}
-
 export interface BuildDealAttachmentPathParams {
   readonly dealRoomId: string;
   readonly ext: DocumentImageOrPdfExtension;
@@ -275,6 +257,14 @@ export interface BuildTransferProofPathParams {
 
 /**
  * `transfer-proofs`: `{transferId}/{uuid}.{ext}`
+ *
+ * NOTA (`0005_storage.sql`, `st_transfer_insert` y `AGENTS.md §5.2`):
+ * Esta función únicamente construye la ruta relativa y **no asume** que el
+ * comprador pueda subir comprobantes. En RLS solo puede insertar el pagador
+ * real del arancel (`fee_payer = 'seller'` => `seller_id`; `fee_payer = 'buyer'`
+ * => `buyer_id`) mientras `status IN ('awaiting_fee', 'awaiting_admin_bank_review')`.
+ * En Modo Feria con `fee_payer = 'buyer'` y `buyer_id IS NULL`, nadie puede
+ * subir comprobantes hasta que el comprador reclame la transferencia.
  */
 export function buildTransferProofPath(
   params: BuildTransferProofPathParams,
@@ -288,26 +278,10 @@ export function buildTransferProofPath(
   return `${transferId}/${fileId}.${ext}`;
 }
 
-export interface BuildOrderInvoicePathParams {
-  readonly userId: string;
-  readonly orderId?: string;
-  readonly ext: InvoiceExtension;
-}
-
-/**
- * `order-invoices`: `{userId}/{orderId}.{ext}` (si se omite `orderId`, usa un UUID).
- */
-export function buildOrderInvoicePath(
-  params: BuildOrderInvoicePathParams,
-): string {
-  const userId = assertUuid(params.userId, "userId");
-  const invoiceId =
-    params.orderId !== undefined
-      ? assertUuid(params.orderId, "orderId")
-      : generateUuid();
-  const ext = normalizeAndValidateExtension("order-invoices", params.ext);
-  return `${userId}/${invoiceId}.${ext}`;
-}
+// NOTA: Los builders de escritura exclusivos de servidor (`coa-pdfs` y
+// `order-invoices`) viven en `src/lib/storage/paths.server.ts` (`server-only`).
+// Los buckets legados `artworks-media` y `awards` (`writable: false`) no
+// exponen builders de escritura.
 
 // ============================================================================
 // Validadores de seguridad y formato por bucket

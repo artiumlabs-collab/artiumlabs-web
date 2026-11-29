@@ -1,3 +1,10 @@
+/**
+ * Hook ligero de resolución ESM/TS para `node --test` (Node 22).
+ *
+ * Uso exclusivo en `npm test`: no se importa ni interviene en `next build`,
+ * en los bundles de Next.js ni en el runtime de producción/Vercel.
+ */
+
 import { statSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";

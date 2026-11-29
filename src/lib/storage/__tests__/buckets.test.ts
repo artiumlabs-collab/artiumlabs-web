@@ -18,8 +18,14 @@ import {
 const MB = 1024 * 1024;
 
 describe("storage/buckets — espejo 1:1 de 0005_storage.sql", () => {
-  it("define exactamente los 10 buckets (4 públicos y 6 privados)", () => {
+  it("define exactamente los 10 buckets (6 privados + 4 públicos)", () => {
     assert.equal(ALL_STORAGE_BUCKETS.length, 10);
+    assert.equal(PRIVATE_STORAGE_BUCKETS.length, 6);
+    assert.equal(PUBLIC_STORAGE_BUCKETS.length, 4);
+    assert.equal(
+      PRIVATE_STORAGE_BUCKETS.length + PUBLIC_STORAGE_BUCKETS.length,
+      ALL_STORAGE_BUCKETS.length,
+    );
     assert.deepEqual(
       [...PUBLIC_STORAGE_BUCKETS].sort(),
       ["artworks", "artworks-media", "avatars", "awards"].sort(),

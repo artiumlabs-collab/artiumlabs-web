@@ -1,19 +1,25 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, it } from "node:test";
+import * as pathsModule from "@/lib/storage/paths";
 import {
   buildArtworkPath,
   buildAvatarPath,
-  buildCoaPdfPath,
   buildCourseContentPath,
   buildDealAttachmentPath,
   buildKycDocumentPath,
-  buildOrderInvoicePath,
   buildTransferProofPath,
   isSafeRelativeStoragePath,
   isValidStoragePathForBucket,
   validateRelativeStoragePath,
   validateStoragePathForBucket,
 } from "@/lib/storage/paths";
+import * as serverPathsModule from "@/lib/storage/paths.server";
+import {
+  buildCoaPdfPath,
+  buildOrderInvoicePath,
+} from "@/lib/storage/paths.server";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const ARTWORK_ID = "22222222-2222-4222-8222-222222222222";
@@ -22,8 +28,29 @@ const DEAL_ROOM_ID = "44444444-4444-4444-8444-444444444444";
 const TRANSFER_ID = "55555555-5555-4555-8555-555555555555";
 const ORDER_ID = "66666666-6666-4666-8666-666666666666";
 
-describe("storage/paths — builders por bucket (AGENTS §5.2)", () => {
-  it("genera rutas válidas para todos los buckets escribibles", () => {
+describe("storage/paths y paths.server — separación cliente/servidor y legados (AGENTS §5.2)", () => {
+  it("declara import 'server-only'; en la primera línea de paths.server.ts", () => {
+    const filePath = resolve(process.cwd(), "src/lib/storage/paths.server.ts");
+    const firstLine = readFileSync(filePath, "utf-8").split("\n", 1)[0]?.trim();
+    assert.equal(firstLine, "import 'server-only';");
+  });
+
+  it("no expone builders de escritura para legados ni buckets server-only en paths.ts", () => {
+    const exportedPathsKeys = Object.keys(pathsModule);
+    assert.equal(exportedPathsKeys.includes("buildCoaPdfPath"), false);
+    assert.equal(exportedPathsKeys.includes("buildOrderInvoicePath"), false);
+    assert.equal(exportedPathsKeys.includes("buildArtworksMediaPath"), false);
+    assert.equal(exportedPathsKeys.includes("buildAwardPath"), false);
+    assert.equal(exportedPathsKeys.includes("buildAwardsPath"), false);
+
+    const exportedServerKeys = Object.keys(serverPathsModule).sort();
+    assert.deepEqual(exportedServerKeys, [
+      "buildCoaPdfPath",
+      "buildOrderInvoicePath",
+    ]);
+  });
+
+  it("genera rutas válidas para todos los buckets escribibles (cliente y servidor)", () => {
     const avatarPath = buildAvatarPath({
       userId: USER_ID.toUpperCase(),
       kind: "avatar",

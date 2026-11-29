@@ -176,4 +176,51 @@ describe("storage/magic-bytes — firmas reales de 0005_storage.sql", () => {
       true,
     );
   });
+
+  it("acepta XML FEL exclusivamente en order-invoices y AVIF exclusivamente en artworks y artworks-media", () => {
+    const allBuckets = [
+      "avatars",
+      "artworks",
+      "artworks-media",
+      "awards",
+      "kyc-documents",
+      "course_content",
+      "coa-pdfs",
+      "deal-attachments",
+      "transfer-proofs",
+      "order-invoices",
+    ] as const;
+
+    for (const bucket of allBuckets) {
+      const appXml = verifyFileMagicBytesForBucket(
+        bucket,
+        FEL_XML_BYTES,
+        "application/xml",
+      );
+      const textXml = verifyFileMagicBytesForBucket(
+        bucket,
+        FEL_XML_BYTES,
+        "text/xml",
+      );
+      const avif = verifyFileMagicBytesForBucket(
+        bucket,
+        AVIF_MAJOR_BYTES,
+        "image/avif",
+      );
+
+      if (bucket === "order-invoices") {
+        assert.equal(appXml.ok, true);
+        assert.equal(textXml.ok, true);
+      } else {
+        assert.equal(appXml.ok, false, `${bucket} no debe aceptar application/xml`);
+        assert.equal(textXml.ok, false, `${bucket} no debe aceptar text/xml`);
+      }
+
+      if (bucket === "artworks" || bucket === "artworks-media") {
+        assert.equal(avif.ok, true);
+      } else {
+        assert.equal(avif.ok, false, `${bucket} no debe aceptar image/avif`);
+      }
+    }
+  });
 });
