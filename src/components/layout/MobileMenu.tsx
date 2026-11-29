@@ -150,14 +150,18 @@ export function MobileMenu() {
                       onClick={() => setIsOpen(false)}
                       className={
                         active
-                          ? "nav-pill-active flex min-h-11 items-center justify-between rounded-xl border px-3.5 py-3 text-sm font-semibold text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
-                          : "flex min-h-11 items-center justify-between rounded-xl border border-transparent px-3.5 py-3 text-sm font-medium text-foreground/85 transition-all duration-200 hover:border-subtle hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+                          ? "nav-pill-active flex min-h-11 items-center justify-between rounded-xl border px-3.5 py-3 font-serif-museum text-base font-semibold tracking-wide text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+                          : "group flex min-h-11 items-center justify-between rounded-xl border border-transparent px-3.5 py-3 font-serif-museum text-base font-medium tracking-wide text-foreground/85 transition-all duration-200 hover:border-electric/30 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
                       }
                     >
                       <span className="flex items-center gap-3">
                         <span
                           aria-hidden="true"
-                          className="font-mono-tech text-xs text-foreground/70"
+                          className={
+                            active
+                              ? "font-mono-tech text-xs text-electric"
+                              : "font-mono-tech text-xs text-foreground/70 transition-colors duration-200 group-hover:text-electric motion-reduce:transition-none"
+                          }
                         >
                           {indexLabel}
                         </span>
@@ -166,9 +170,14 @@ export function MobileMenu() {
                       {active ? (
                         <span
                           aria-hidden="true"
-                          className="h-2 w-2 rounded-full bg-electric ring-2 ring-electric/25"
+                          className="h-2 w-2 rounded-full bg-flame ring-2 ring-electric/40"
                         />
-                      ) : null}
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-flame/0 transition-colors duration-200 group-hover:bg-flame/80 motion-reduce:transition-none"
+                        />
+                      )}
                     </Link>
                   </li>
                 );

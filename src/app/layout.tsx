@@ -52,21 +52,13 @@ const spaceMono = localFont({
   variable: "--font-space-mono",
 });
 
-/*
- * Ranura lista para el wordmark de marca `Artiumlabs` (Nasalization):
- * Cuando subas `src/app/fonts/nasalization.woff2` (o `.otf` / `.ttf`),
- * descomenta este bloque y agrega `${nasalization.variable}` al `className`
- * de `<html>`. Mientras tanto `--font-brand` en `globals.css` cae de forma
- * segura en `--font-orbitron` (`font-neo-display`) sin romper `next build`.
- *
- * const nasalization = localFont({
- *   src: "./fonts/nasalization.woff2",
- *   weight: "400",
- *   style: "normal",
- *   display: "swap",
- *   variable: "--font-nasalization",
- * });
- */
+const nasalization = localFont({
+  src: "./fonts/Nasalization Rg.otf",
+  weight: "400",
+  style: "normal",
+  display: "swap",
+  variable: "--font-nasalization",
+});
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("artium-theme");if(t==="obsidian"||t==="porcelain"){document.documentElement.dataset.theme=t;}}catch(_e){}})();`;
 
@@ -86,7 +78,7 @@ export default function RootLayout({
       lang="es"
       data-theme="obsidian"
       suppressHydrationWarning
-      className={`${manrope.variable} ${playfair.variable} ${orbitron.variable} ${spaceMono.variable}`}
+      className={`${manrope.variable} ${playfair.variable} ${orbitron.variable} ${spaceMono.variable} ${nasalization.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
