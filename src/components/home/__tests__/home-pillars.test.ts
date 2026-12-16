@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import {
+  ECOSYSTEM_PILLARS,
+  HOME_HERO_MEDIA,
+  STUDIO_PRINCIPLES,
+} from "../home-pillars";
+
+const REPO_ROOT = resolve(
+  fileURLToPath(new URL("../../../../", import.meta.url)),
+);
+const GLOBALS_CSS_PATH = resolve(REPO_ROOT, "src/app/globals.css");
+const MAX_WEBP_BYTES = 350 * 1024;
+const FORBIDDEN_404_ROUTES = ["/arte", "/empresas", "/productos", "/academy"];
+
+describe("home-pillars — portadas flotantes, imágenes WebP y enlaces sin 404", () => {
+  it("define los 4 pilares en orden curatorial 01–04 con textos alt editoriales", () => {
+    assert.equal(ECOSYSTEM_PILLARS.length, 4);
+    assert.deepEqual(
+      ECOSYSTEM_PILLARS.map((pillar) => `${pillar.index}:${pillar.id}`),
+      ["01:arte", "02:empresas", "03:productos", "04:academy"],
+    );
+
+    for (const pillar of ECOSYSTEM_PILLARS) {
+      assert.ok(
+        pillar.image.alt.length >= 40,
+        `El alt editorial de ${pillar.id} debe ser descriptivo`,
+      );
+      assert.match(pillar.statusLabel, /Módulo en montaje/i);
+    }
+  });
+
+  it("sirve todas las imágenes locales en formato .webp optimizado (< 350 KB) dentro de public/images/home", () => {
+    const assets = [
+      HOME_HERO_MEDIA.src,
+      ...ECOSYSTEM_PILLARS.map((pillar) => pillar.image.src),
+    ];
+
+    for (const publicPath of assets) {
+      assert.ok(
+        publicPath.startsWith("/images/home/") && publicPath.endsWith(".webp"),
+        `Ruta de imagen no optimizada o externa: ${publicPath}`,
+      );
+
+      const diskPath = resolve(REPO_ROOT, "public", publicPath.slice(1));
+      assert.ok(
+        existsSync(diskPath),
+        `Falta archivo optimizado en disco: ${diskPath}`,
+      );
+
+      const { size } = statSync(diskPath);
+      assert.ok(
+        size > 0 && size <= MAX_WEBP_BYTES,
+        `${publicPath} pesa ${size} bytes (esperado <= ${MAX_WEBP_BYTES})`,
+      );
+    }
+  });
+
+  it("evita enlaces a rutas 404 en montaje y usa anclas internas válidas dentro de /", () => {
+    const validTargets = new Set([
+      "#inicio",
+      "#pilares",
+      "#principios",
+      ...ECOSYSTEM_PILLARS.map((pillar) => `#${pillar.anchorId}`),
+    ]);
+
+    for (const pillar of ECOSYSTEM_PILLARS) {
+      for (const cta of [pillar.primaryCta, pillar.secondaryCta]) {
+        assert.ok(
+          !FORBIDDEN_404_ROUTES.includes(cta.href),
+          `CTA "${cta.label}" apunta a ruta 404 en Oleada 0: ${cta.href}`,
+        );
+        assert.ok(
+          validTargets.has(cta.href),
+          `CTA "${cta.label}" apunta a un ancla inexistente: ${cta.href}`,
+        );
+      }
+    }
+  });
+
+  it("conserva intacta la redacción legal SAT/IDAR en los principios institucionales", () => {
+    const satPrinciple = STUDIO_PRINCIPLES.find(
+      (item) => item.code === "SAT · GT",
+    );
+    assert.ok(satPrinciple, "Debe conservar el principio SAT · GT");
+    assert.match(
+      satPrinciple.detail,
+      /Servicio de certificación IDAR y transferencia de titularidad/,
+    );
+  });
+
+  it("configura scroll-snap-type: y proximity (nunca mandatory) y lo desactiva en prefers-reduced-motion", () => {
+    const css = readFileSync(GLOBALS_CSS_PATH, "utf8");
+    assert.match(css, /scroll-snap-type:\s*y\s+proximity\s*;/);
+    assert.doesNotMatch(css, /scroll-snap-type:[^;]*mandatory/);
+    assert.match(css, /scroll-padding-top:\s*[^;]+;/);
+    assert.match(
+      css,
+      /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*scroll-snap-type:\s*none\s*;/,
+    );
+  });
+});
