@@ -115,7 +115,7 @@ export function FloatingPillarCover({ pillar }: FloatingPillarCoverProps) {
       id={pillar.anchorId}
       data-reveal-section
       aria-labelledby={titleId}
-      className="home-snap-section py-4 sm:py-6 lg:py-7"
+      className="home-snap-section scroll-mt-28 py-4 sm:py-6 lg:py-7"
     >
       {pillar.layoutVariant === "gallery-wide" ? (
         /* Sala 01 · Arte — Gran lienzo panorámico con Cartela IDAR anclada abajo a la derecha */

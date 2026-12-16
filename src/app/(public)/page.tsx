@@ -43,7 +43,7 @@ export default function HomePage() {
           <section
             id="principios"
             aria-labelledby="section-principios-title"
-            className="mt-8 space-y-6 border-t border-subtle pt-10 sm:mt-12 sm:pt-14"
+            className="mt-8 scroll-mt-28 space-y-6 border-t border-subtle pt-10 sm:mt-12 sm:pt-14"
           >
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="space-y-1.5">
