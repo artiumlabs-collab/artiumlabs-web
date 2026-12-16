@@ -124,4 +124,19 @@ describe("home-pillars — portadas flotantes, imágenes WebP y enlaces sin 404"
       /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*scroll-snap-type:\s*none\s*;/,
     );
   });
+
+  it("usa exclusivamente var(--glass-blur) en todas las declaraciones blur() de globals.css (AGENTS §4.3)", () => {
+    const css = readFileSync(GLOBALS_CSS_PATH, "utf8");
+    const blurMatches = [...css.matchAll(/blur\((var\([^)]+\)|[^)]+)\)/g)].map(
+      (m) => m[1].trim(),
+    );
+    assert.ok(blurMatches.length > 0, "Debe haber usos de blur(var(--glass-blur))");
+    for (const arg of blurMatches) {
+      assert.equal(
+        arg,
+        "var(--glass-blur)",
+        `Valor blur() fuera de estándar detectado en globals.css: blur(${arg})`,
+      );
+    }
+  });
 });

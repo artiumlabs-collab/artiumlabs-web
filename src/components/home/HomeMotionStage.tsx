@@ -181,7 +181,11 @@ export function HomeMotionStage({ children }: HomeMotionStageProps) {
               aria-label={`${room.code} · ${room.label}`}
               aria-current={isActive ? "location" : undefined}
               title={`${room.code} · ${room.label}`}
-              className="group relative flex h-9 w-9 flex-col items-center justify-center gap-1 rounded-full transition-colors duration-200 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+              className={
+                isActive
+                  ? "group relative flex h-9 w-9 flex-col items-center justify-center gap-1 rounded-full bg-surface/90 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+                  : "group relative flex h-9 w-9 flex-col items-center justify-center gap-1 rounded-full transition-colors duration-200 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
+              }
             >
               <span
                 aria-hidden="true"
