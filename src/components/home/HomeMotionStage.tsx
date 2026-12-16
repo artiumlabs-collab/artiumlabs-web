@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { HOME_RAIL_ROOMS } from "./home-pillars";
+import { useEffect, useRef } from "react";
 
 interface HomeMotionStageProps {
   children: React.ReactNode;
@@ -9,9 +8,8 @@ interface HomeMotionStageProps {
 
 export function HomeMotionStage({ children }: HomeMotionStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
-  const [activeRoomId, setActiveRoomId] = useState<string>("inicio");
 
-  // 1. Entrada coreografiada por capas (IntersectionObserver, desactivada en reduced-motion)
+  // 1. Entrada suave por capas (IntersectionObserver, desactivada en reduced-motion)
   useEffect(() => {
     const root = stageRef.current;
     if (!root) return;
@@ -58,36 +56,7 @@ export function HomeMotionStage({ children }: HomeMotionStageProps) {
     return () => observer.disconnect();
   }, []);
 
-  // 2. Riel lateral de salas: detectar sala activa en pantalla
-  useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
-
-    const targets = HOME_RAIL_ROOMS.map((room) =>
-      document.getElementById(room.id),
-    ).filter((el): el is HTMLElement => el !== null);
-
-    if (targets.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target.id) {
-          setActiveRoomId(visible[0].target.id);
-        }
-      },
-      { threshold: [0.25, 0.55], rootMargin: "-25% 0px -45% 0px" },
-    );
-
-    for (const target of targets) {
-      observer.observe(target);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
-  // 3. Luz óptica reactiva al cursor solo en puntero fino (requestAnimationFrame)
+  // 2. Luz óptica reactiva al cursor solo en puntero fino (requestAnimationFrame)
   useEffect(() => {
     const root = stageRef.current;
     if (!root) return;
@@ -166,49 +135,6 @@ export function HomeMotionStage({ children }: HomeMotionStageProps) {
   return (
     <div ref={stageRef} className="relative">
       {children}
-
-      {/* Riel lateral minimalista de salas (solo escritorio xl+) */}
-      <nav
-        aria-label="Recorrido por salas"
-        className="gallery-glass home-floating-panel fixed top-1/2 right-5 z-40 hidden -translate-y-1/2 flex-col items-center gap-1 rounded-full px-1 py-2 xl:flex print:hidden"
-      >
-        {HOME_RAIL_ROOMS.map((room) => {
-          const isActive = activeRoomId === room.id;
-          return (
-            <a
-              key={room.id}
-              href={room.href}
-              aria-label={`${room.code} · ${room.label}`}
-              aria-current={isActive ? "location" : undefined}
-              title={`${room.code} · ${room.label}`}
-              className={
-                isActive
-                  ? "group relative flex h-9 w-9 flex-col items-center justify-center gap-1 rounded-full bg-surface/90 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
-                  : "group relative flex h-9 w-9 flex-col items-center justify-center gap-1 rounded-full transition-colors duration-200 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
-              }
-            >
-              <span
-                aria-hidden="true"
-                className={
-                  isActive
-                    ? "h-2 w-2 rounded-full border border-foreground bg-nfc-led transition-transform duration-200 motion-reduce:transition-none"
-                    : "h-1.5 w-1.5 rounded-full bg-foreground/35 transition-colors duration-200 group-hover:bg-foreground/75 motion-reduce:transition-none"
-                }
-              />
-              <span
-                aria-hidden="true"
-                className={
-                  isActive
-                    ? "font-mono-tech text-[9px] leading-none tracking-wider text-nfc-text"
-                    : "font-mono-tech text-[9px] leading-none tracking-wider text-foreground/65 group-hover:text-foreground"
-                }
-              >
-                {room.code}
-              </span>
-            </a>
-          );
-        })}
-      </nav>
     </div>
   );
 }

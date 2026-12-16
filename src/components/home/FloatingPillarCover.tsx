@@ -6,13 +6,108 @@ const PILLAR_IMAGE_SIZES =
 
 interface FloatingPillarCoverProps {
   pillar: HomePillar;
-  reverse?: boolean;
 }
 
-export function FloatingPillarCover({
+function RoomCanvas({
   pillar,
-  reverse = false,
-}: FloatingPillarCoverProps) {
+  className,
+}: {
+  pillar: HomePillar;
+  className: string;
+}) {
+  return (
+    <div
+      data-reveal-layer="media"
+      aria-hidden={pillar.image ? undefined : "true"}
+      className={[
+        "home-cover-stage home-room-canvas",
+        `home-room-canvas--${pillar.id}`,
+        "relative w-full overflow-hidden rounded-[1.75rem] lg:rounded-[2rem]",
+        className,
+      ].join(" ")}
+    >
+      {pillar.image ? (
+        <>
+          <Image
+            src={pillar.image.src}
+            alt={pillar.image.alt}
+            fill
+            sizes={PILLAR_IMAGE_SIZES}
+            className={`home-cover-media object-cover ${pillar.image.objectPositionClass ?? "object-center"}`}
+          />
+          <div
+            aria-hidden="true"
+            className="home-photo-vignette pointer-events-none absolute inset-0"
+          />
+        </>
+      ) : (
+        <div
+          aria-hidden="true"
+          className="home-room-architecture pointer-events-none absolute inset-0"
+        />
+      )}
+    </div>
+  );
+}
+
+function IdarCartela({
+  pillar,
+  titleId,
+  className,
+}: {
+  pillar: HomePillar;
+  titleId: string;
+  className?: string;
+}) {
+  return (
+    <div
+      data-reveal-layer="panel"
+      data-optical-card
+      data-idar-cartela={pillar.id}
+      className={[
+        "gallery-glass home-floating-panel home-optical-card idar-cartela",
+        `idar-cartela--${pillar.id}`,
+        "relative z-20 flex flex-col gap-4 rounded-3xl p-5 sm:p-7 lg:p-8",
+        className ?? "",
+      ].join(" ")}
+    >
+      {/* Cabecera arquitectónica de Cartela de Museo IDAR */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle pb-3.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono-tech text-xs tracking-wider uppercase">
+          <span className="font-bold text-flame-text">{pillar.roomCode}</span>
+          <span aria-hidden="true" className="text-foreground/40">
+            ·
+          </span>
+          <span className="text-foreground/80">{pillar.discipline}</span>
+        </div>
+
+        <span className="home-telemetry-pill inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono-tech text-xs tracking-wider text-nfc-text uppercase">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 shrink-0 rounded-full border border-foreground bg-nfc-led"
+          />
+          {pillar.statusLabel}
+        </span>
+      </div>
+
+      {/* Título y frase editorial concisa */}
+      <div className="space-y-2.5">
+        <h2
+          id={titleId}
+          className="font-serif-museum text-3xl leading-[1.06] font-semibold tracking-tight text-foreground sm:text-4xl lg:text-[2.65rem]"
+        >
+          {pillar.title}
+        </h2>
+
+        <p className="max-w-prose text-sm leading-relaxed text-foreground/85 sm:text-base">
+          {pillar.description}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function FloatingPillarCover({ pillar }: FloatingPillarCoverProps) {
   const titleId = `pillar-title-${pillar.id}`;
 
   return (
@@ -20,148 +115,85 @@ export function FloatingPillarCover({
       id={pillar.anchorId}
       data-reveal-section
       aria-labelledby={titleId}
-      className="home-snap-section flex min-h-[82svh] flex-col justify-center py-6 sm:min-h-[88svh] sm:py-10"
+      className="home-snap-section py-4 sm:py-6 lg:py-7"
     >
-      <article
-        data-pillar={pillar.id}
-        className="group relative grid grid-cols-1 items-center lg:grid-cols-12"
-      >
-        {/* Fotografía protagonista en gran formato */}
-        <div
-          data-reveal-layer="media"
-          className={[
-            "home-cover-stage relative aspect-[4/3] w-full overflow-hidden rounded-[2rem] sm:aspect-[16/11] lg:row-start-1 lg:aspect-[10/9]",
-            reverse
-              ? "lg:col-span-7 lg:col-start-6"
-              : "lg:col-span-7 lg:col-start-1",
-          ].join(" ")}
+      {pillar.layoutVariant === "gallery-wide" ? (
+        /* Sala 01 · Arte — Gran lienzo panorámico con Cartela IDAR anclada abajo a la derecha */
+        <article
+          data-pillar={pillar.id}
+          data-layout={pillar.layoutVariant}
+          className="group relative grid grid-cols-1 items-end gap-0 lg:grid-cols-12"
         >
-          <Image
-            src={pillar.image.src}
-            alt={pillar.image.alt}
-            fill
-            sizes={PILLAR_IMAGE_SIZES}
-            className={`home-cover-media object-cover ${pillar.image.objectPositionClass}`}
+          <RoomCanvas
+            pillar={pillar}
+            className="aspect-[16/9] sm:aspect-[2/1] lg:col-span-8 lg:col-start-1 lg:row-start-1 lg:aspect-auto lg:min-h-[24rem]"
           />
-
-          <div
-            aria-hidden="true"
-            className="home-photo-vignette pointer-events-none absolute inset-0"
+          <IdarCartela
+            pillar={pillar}
+            titleId={titleId}
+            className="-mt-6 mx-1 sm:-mt-8 sm:mx-4 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:mx-0 lg:mt-0 lg:mb-6"
           />
+        </article>
+      ) : null}
 
-          {/* Placa museográfica discreta */}
-          <div
-            className={[
-              "pointer-events-none absolute top-4 z-10 flex items-center sm:top-5",
-              reverse ? "right-4 sm:right-5" : "left-4 sm:left-5",
-            ].join(" ")}
-          >
-            <span className="home-telemetry-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono-tech text-[11px] tracking-widest text-foreground uppercase">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-flame"
-              />
-              {pillar.image.plateLabel}
-            </span>
-          </div>
-        </div>
-
-        {/* Tarjeta flotante editorial en cristal óptico calibrado */}
-        <div
-          data-reveal-layer="panel"
-          data-optical-card
-          className={[
-            "gallery-glass gallery-card-glass home-floating-panel home-optical-card relative z-20 -mt-10 mx-2 flex flex-col gap-5 rounded-3xl p-6 sm:-mt-14 sm:mx-6 sm:p-8 lg:row-start-1 lg:mx-0 lg:mt-0 lg:p-9",
-            reverse
-              ? "lg:col-span-6 lg:col-start-1"
-              : "lg:col-span-6 lg:col-start-7",
-          ].join(" ")}
+      {pillar.layoutVariant === "architectural-split" ? (
+        /* Sala 02 · Empresas — Monolito editorial a la izquierda junto a alzado arquitectónico limpio */
+        <article
+          data-pillar={pillar.id}
+          data-layout={pillar.layoutVariant}
+          className="group relative grid grid-cols-1 items-stretch gap-3.5 sm:gap-5 lg:grid-cols-12"
         >
-          {/* Cabecera técnica ligera */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-subtle pb-4">
-            <span className="inline-flex items-center gap-2 font-mono-tech text-xs tracking-widest text-flame-text uppercase">
-              <span>
-                {pillar.index} / {pillar.total}
-              </span>
-              <span aria-hidden="true" className="text-foreground/40">
-                ·
-              </span>
-              <span className="text-foreground/85">{pillar.tag}</span>
-            </span>
+          <IdarCartela
+            pillar={pillar}
+            titleId={titleId}
+            className="order-2 justify-center lg:order-1 lg:col-span-5"
+          />
+          <RoomCanvas
+            pillar={pillar}
+            className="order-1 aspect-[16/9] sm:aspect-[21/10] lg:order-2 lg:col-span-7 lg:aspect-auto lg:min-h-[21rem]"
+          />
+        </article>
+      ) : null}
 
-            <span className="home-telemetry-pill inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono-tech text-[11px] tracking-wider text-nfc-text uppercase">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 shrink-0 rounded-full border border-foreground bg-nfc-led"
-              />
-              {pillar.statusLabel}
-            </span>
+      {pillar.layoutVariant === "lab-offset" ? (
+        /* Sala 03 · Productos — Resonancia NFC desplazada con Cartela IDAR suspendida arriba a la derecha */
+        <article
+          data-pillar={pillar.id}
+          data-layout={pillar.layoutVariant}
+          className="group relative grid grid-cols-1 items-start gap-0 lg:grid-cols-12"
+        >
+          <RoomCanvas
+            pillar={pillar}
+            className="aspect-[16/9] sm:aspect-[2/1] lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:aspect-auto lg:min-h-[22rem]"
+          />
+          <IdarCartela
+            pillar={pillar}
+            titleId={titleId}
+            className="-mt-6 mx-1 sm:-mt-8 sm:mx-4 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:mx-0 lg:mt-8"
+          />
+        </article>
+      ) : null}
+
+      {pillar.layoutVariant === "atelier-frame" ? (
+        /* Sala 04 · Academy — Friso horizontal amplio de taller con Cartela IDAR en receso izquierdo */
+        <article
+          data-pillar={pillar.id}
+          data-layout={pillar.layoutVariant}
+          className="group relative grid grid-cols-1"
+        >
+          <RoomCanvas
+            pillar={pillar}
+            className="col-start-1 row-start-1 aspect-[16/9] sm:aspect-[21/9] lg:aspect-auto lg:min-h-[21rem]"
+          />
+          <div className="relative z-20 col-start-1 row-start-2 -mt-6 px-1 sm:-mt-8 sm:px-4 lg:col-start-1 lg:row-start-1 lg:mt-0 lg:self-center lg:p-8">
+            <IdarCartela
+              pillar={pillar}
+              titleId={titleId}
+              className="lg:max-w-lg"
+            />
           </div>
-
-          {/* Título protagonista y síntesis concisa */}
-          <div className="space-y-3">
-            <h2
-              id={titleId}
-              className="font-serif-museum text-3xl leading-[1.06] font-semibold tracking-tight text-foreground sm:text-4xl lg:text-[2.85rem]"
-            >
-              {pillar.title}
-            </h2>
-
-            <p className="text-sm leading-relaxed text-foreground/85 sm:text-base">
-              {pillar.description}
-            </p>
-          </div>
-
-          {/* Máximo 2 datos técnicos limpios */}
-          <dl className="grid grid-cols-1 gap-2 border-y border-subtle py-3.5 sm:grid-cols-2 sm:gap-4">
-            {pillar.specs.map((spec, idx) => (
-              <div key={spec} className="flex items-center gap-2.5">
-                <dt className="sr-only">{`Especificación ${idx + 1}`}</dt>
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-electric/80"
-                />
-                <dd className="font-mono-tech text-[11px] tracking-wide text-foreground/85">
-                  {spec}
-                </dd>
-              </div>
-            ))}
-          </dl>
-
-          {/* Control editorial tipo instrumento (reserva .artium-cta-flame solo para el Hero) */}
-          <div className="flex flex-wrap items-center gap-3 pt-0.5">
-            <a
-              href={pillar.nextAction.href}
-              className="lab-instrument-btn inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full px-5 py-2.5 font-mono-tech text-xs tracking-wider text-foreground uppercase transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
-            >
-              <span>{pillar.nextAction.label}</span>
-              <svg
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.9}
-                aria-hidden="true"
-                className="h-4 w-4 shrink-0"
-              >
-                <path
-                  d="M4.5 10h11m0 0-4-4m4 4-4 4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </a>
-
-            {pillar.secondaryAction ? (
-              <a
-                href={pillar.secondaryAction.href}
-                className="inline-flex min-h-11 items-center justify-center rounded-full px-4 py-2.5 font-mono-tech text-xs tracking-wider text-foreground/80 uppercase transition-colors duration-200 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
-              >
-                {pillar.secondaryAction.label}
-              </a>
-            ) : null}
-          </div>
-        </div>
-      </article>
+        </article>
+      ) : null}
     </section>
   );
 }

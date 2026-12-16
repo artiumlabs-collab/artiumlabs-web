@@ -24,30 +24,26 @@ export default function HomePage() {
       />
 
       <HomeMotionStage>
-        <div className="relative z-10 mx-auto flex max-w-6xl flex-col px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
-          {/* Apertura monumental (LCP con hero.webp) */}
+        <div className="relative z-10 mx-auto flex max-w-6xl flex-col px-4 pb-12 sm:px-6 sm:pb-16 lg:px-8">
+          {/* Apertura monumental (LCP con fotografía propia hero.webp) */}
           <HeroCover />
 
-          {/* Cuatro portadas editoriales tipo tarjeta flotante (01 Arte — 04 Academy) */}
+          {/* Cuatro salas editoriales con Cartela de Museo IDAR y ritmo asimétrico */}
           <div
             id="pilares"
             data-slot="pillar-covers"
-            className="flex flex-col divide-y divide-subtle/60"
+            className="mt-2 flex flex-col gap-3 sm:mt-4 sm:gap-5"
           >
-            {ECOSYSTEM_PILLARS.map((pillar, index) => (
-              <FloatingPillarCover
-                key={pillar.id}
-                pillar={pillar}
-                reverse={index % 2 === 1}
-              />
+            {ECOSYSTEM_PILLARS.map((pillar) => (
+              <FloatingPillarCover key={pillar.id} pillar={pillar} />
             ))}
           </div>
 
-          {/* Manifiesto y principios institucionales (redacción legal SAT/IDAR intacta) */}
+          {/* Manifiesto y principios del estudio (redacción legal SAT/IDAR intacta) */}
           <section
             id="principios"
             aria-labelledby="section-principios-title"
-            className="mt-10 space-y-6 border-t border-subtle pt-14 sm:mt-14 sm:pt-20"
+            className="mt-8 space-y-6 border-t border-subtle pt-10 sm:mt-12 sm:pt-14"
           >
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="space-y-1.5">
@@ -58,7 +54,7 @@ export default function HomePage() {
                   id="section-principios-title"
                   className="font-neo-display text-lg font-bold tracking-wide text-foreground uppercase sm:text-xl"
                 >
-                  Principios editoriales y de trazabilidad
+                  Principios curatoriales y de trazabilidad
                 </h2>
               </div>
 

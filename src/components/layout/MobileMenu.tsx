@@ -5,14 +5,31 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { NAV_ITEMS } from "./nav-items";
 
-function isActiveRoute(pathname: string, href: string): boolean {
+function isActiveRoute(
+  pathname: string,
+  href: string,
+  activeHash: string,
+): boolean {
+  if (href.startsWith("/#")) {
+    return pathname === "/" && activeHash === href.slice(1);
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function scrollToHomeAnchor(href: string) {
+  if (!href.startsWith("/#")) return;
+  const targetId = href.slice(2);
+  const target = document.getElementById(targetId);
+  if (target) {
+    target.scrollIntoView();
+  }
 }
 
 export function MobileMenu() {
   const pathname = usePathname();
   const menuId = useId();
   const [isOpen, setIsOpen] = useState(false);
+  const [activeHash, setActiveHash] = useState("");
 
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -24,6 +41,18 @@ export function MobileMenu() {
       triggerRef.current?.focus();
     }
   }, []);
+
+  // Sincroniza el hash activo y cierra el menú cuando cambia el ancla en /.
+  useEffect(() => {
+    const syncHash = () => {
+      setActiveHash(window.location.hash);
+      setIsOpen(false);
+    };
+
+    setActiveHash(window.location.hash);
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, [pathname]);
 
   // Cierra el menú al cambiar de ruta.
   useEffect(() => {
@@ -131,7 +160,7 @@ export function MobileMenu() {
         >
           <div
             aria-hidden="true"
-            className="mb-2 flex items-center justify-between border-b border-subtle px-2 pb-2 font-mono-tech text-[11px] tracking-widest text-foreground/75 uppercase"
+            className="mb-2 flex items-center justify-between border-b border-subtle px-2 pb-2 font-mono-tech text-xs tracking-widest text-foreground/75 uppercase"
           >
             <span>Navegación</span>
             <span>{String(NAV_ITEMS.length).padStart(2, "0")}</span>
@@ -139,15 +168,23 @@ export function MobileMenu() {
           <nav aria-label="Navegación móvil">
             <ul className="flex flex-col gap-1">
               {NAV_ITEMS.map((item, index) => {
-                const active = isActiveRoute(pathname, item.href);
+                const active = isActiveRoute(pathname, item.href, activeHash);
                 const indexLabel = String(index + 1).padStart(2, "0");
 
                 return (
                   <li key={item.id}>
                     <Link
                       href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => setIsOpen(false)}
+                      aria-current={active ? "location" : undefined}
+                      onClick={() => {
+                        setIsOpen(false);
+                        if (item.href.startsWith("/#")) {
+                          setActiveHash(item.href.slice(1));
+                          if (pathname === "/") {
+                            scrollToHomeAnchor(item.href);
+                          }
+                        }
+                      }}
                       className={
                         active
                           ? "nav-pill-active flex min-h-11 items-center justify-between rounded-xl border px-3.5 py-3 font-serif-museum text-base font-semibold tracking-wide text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"
@@ -159,8 +196,8 @@ export function MobileMenu() {
                           aria-hidden="true"
                           className={
                             active
-                              ? "font-mono-tech text-xs text-electric"
-                              : "font-mono-tech text-xs text-foreground/75 transition-colors duration-200 group-hover:text-electric motion-reduce:transition-none"
+                              ? "font-mono-tech text-xs text-flame-text"
+                              : "font-mono-tech text-xs text-foreground/75 transition-colors duration-200 group-hover:text-flame-text motion-reduce:transition-none"
                           }
                         >
                           {indexLabel}
