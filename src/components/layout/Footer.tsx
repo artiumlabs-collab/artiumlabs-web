@@ -67,7 +67,7 @@ export function Footer() {
         </div>
 
         <div className="mt-6 rounded-2xl border border-subtle bg-surface/55 px-4 py-3.5 sm:px-5 sm:py-4">
-          <p className="font-mono-tech text-[11px] tracking-widest text-nfc uppercase">
+          <p className="font-mono-tech text-[11px] tracking-widest text-nfc-text uppercase">
             Aviso institucional y transparencia
           </p>
           <p className="mt-1.5 text-xs leading-relaxed text-foreground/80">

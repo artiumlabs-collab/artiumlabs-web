@@ -19,8 +19,10 @@
   --artium-ink: #0A0B10;
   --artium-cobalt: #0044CC;
   --artium-vermilion: #E04300;
+  --artium-vermilion-text: #C23A00;
   --artium-gold: #B8860B;
   --artium-emerald-nfc: #008A3E;
+  --artium-emerald-nfc-text: #007A36;
   --artium-limestone: #E4E2DC;
 
   /* ==========================================================================
@@ -33,9 +35,11 @@
   --electric: var(--artium-electric-blue);
   --electric-glow: rgba(0, 85, 255, 0.28);
   --flame: var(--artium-orange);
+  --flame-text: var(--flame);
   --solar: var(--artium-yellow);
   --solar-fill: var(--artium-yellow);
   --nfc: var(--artium-electric-green);
+  --nfc-text: var(--nfc);
   --nfc-led: var(--artium-electric-green);
 
   /* Atmósfera, cristal y coordenadas de luz reactiva (Oleada 1+) */
@@ -60,9 +64,11 @@
   --electric: var(--artium-electric-blue);
   --electric-glow: rgba(0, 85, 255, 0.28);
   --flame: var(--artium-orange);
+  --flame-text: var(--flame);
   --solar: var(--artium-yellow);
   --solar-fill: var(--artium-yellow);
   --nfc: var(--artium-electric-green);
+  --nfc-text: var(--nfc);
   --nfc-led: var(--artium-electric-green);
   --glass-edge: rgba(255, 255, 255, 0.14);
   --glass-shadow:
@@ -83,9 +89,11 @@
   --electric: var(--artium-cobalt);
   --electric-glow: rgba(0, 68, 204, 0.08);
   --flame: var(--artium-vermilion);
+  --flame-text: var(--artium-vermilion-text);
   --solar: var(--artium-gold);
   --solar-fill: var(--artium-yellow);
   --nfc: var(--artium-emerald-nfc);
+  --nfc-text: var(--artium-emerald-nfc-text);
   --nfc-led: var(--artium-electric-green);
   --glass-edge: rgba(10, 11, 16, 0.08);
   --glass-shadow:
@@ -103,9 +111,11 @@
   --color-foreground: var(--foreground);
   --color-electric: var(--electric);
   --color-flame: var(--flame);
+  --color-flame-text: var(--flame-text);
   --color-solar: var(--solar);
   --color-solar-fill: var(--solar-fill);
   --color-nfc: var(--nfc);
+  --color-nfc-text: var(--nfc-text);
   --color-nfc-led: var(--nfc-led);
 
   --font-sans: var(--font-manrope), sans-serif;

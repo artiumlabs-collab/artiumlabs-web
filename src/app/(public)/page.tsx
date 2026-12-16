@@ -79,7 +79,7 @@ export default function HomePage() {
           className="gallery-glass rounded-3xl p-6 sm:p-10 md:p-14"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle pb-5">
-            <span className="inline-flex items-center gap-2 font-mono-tech text-xs tracking-widest text-nfc uppercase">
+            <span className="inline-flex items-center gap-2 font-mono-tech text-xs tracking-widest text-nfc-text uppercase">
               <span
                 aria-hidden="true"
                 className="h-2 w-2 rounded-full border border-foreground bg-nfc-led"
@@ -210,7 +210,7 @@ export default function HomePage() {
           className="space-y-6"
         >
           <div className="space-y-1.5">
-            <p className="font-mono-tech text-xs tracking-widest text-nfc uppercase">
+            <p className="font-mono-tech text-xs tracking-widest text-nfc-text uppercase">
               Estándares de plataforma
             </p>
             <h2
@@ -227,7 +227,7 @@ export default function HomePage() {
                 key={item.code}
                 className="rounded-2xl border border-subtle bg-surface/80 p-5 sm:p-6"
               >
-                <p className="font-mono-tech text-xs tracking-widest text-flame uppercase">
+                <p className="font-mono-tech text-xs tracking-widest text-flame-text uppercase">
                   {item.code}
                 </p>
                 <h3 className="mt-2 font-serif-museum text-xl font-semibold text-foreground">

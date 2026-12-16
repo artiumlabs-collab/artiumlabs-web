@@ -44,7 +44,7 @@ export default function NotFound() {
           className="gallery-glass w-full rounded-3xl p-6 sm:p-10 md:p-12"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle pb-5">
-            <span className="inline-flex items-center gap-2 font-mono-tech text-xs tracking-widest text-nfc uppercase">
+            <span className="inline-flex items-center gap-2 font-mono-tech text-xs tracking-widest text-nfc-text uppercase">
               <span
                 aria-hidden="true"
                 className="h-2 w-2 rounded-full border border-foreground bg-nfc-led"
@@ -91,10 +91,6 @@ export default function NotFound() {
                 >
                   Volver a la portada
                 </Link>
-
-                <span className="inline-flex min-h-11 items-center rounded-full border border-subtle bg-surface/60 px-4 py-2 font-mono-tech text-xs text-foreground/80">
-                  Destino verificado: /
-                </span>
               </div>
             </div>
           </div>
