@@ -5,7 +5,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar() {
   return (
-    <header className="sticky top-0 z-40 w-full px-3 pt-3 sm:px-6 sm:pt-4 print:hidden">
+    <header className="relative z-50 w-full print:hidden">
       <div className="relative mx-auto max-w-6xl">
         <div className="relative flex items-center justify-between gap-2 rounded-full px-3 py-2 sm:px-5 sm:py-2.5">
           {/* Capa de vidrio esmerilado hermana (evita anidar backdrop-filter sobre MobileMenu) */}

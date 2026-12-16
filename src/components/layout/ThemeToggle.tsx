@@ -7,31 +7,89 @@ type ArtiumTheme = "obsidian" | "porcelain";
 const THEME_STORAGE_KEY = "artium-theme";
 const THEME_CHANGE_EVENT = "artium-theme-change";
 
+function readStoredTheme(): ArtiumTheme | null {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === "obsidian" || stored === "porcelain") {
+      return stored;
+    }
+  } catch {
+    // Ignorar errores de almacenamiento (modo privado o cuotas bloqueadas)
+  }
+  return null;
+}
+
 function readDocumentTheme(): ArtiumTheme {
   return document.documentElement.dataset.theme === "porcelain"
     ? "porcelain"
     : "obsidian";
 }
 
+function resolveAndSyncTheme(): ArtiumTheme {
+  const stored = readStoredTheme();
+  const domTheme = readDocumentTheme();
+  const resolved = stored ?? domTheme;
+
+  if (document.documentElement.dataset.theme !== resolved) {
+    document.documentElement.dataset.theme = resolved;
+  }
+
+  return resolved;
+}
+
 export function ThemeToggle() {
   const [theme, setTheme] = useState<ArtiumTheme | null>(null);
 
   useEffect(() => {
-    const syncTheme = () => setTheme(readDocumentTheme());
-    syncTheme();
-    window.addEventListener(THEME_CHANGE_EVENT, syncTheme);
-    return () => window.removeEventListener(THEME_CHANGE_EVENT, syncTheme);
+    const syncFromStorageOrDom = () => {
+      setTheme(resolveAndSyncTheme());
+    };
+
+    const syncFromDom = () => {
+      setTheme(readDocumentTheme());
+    };
+
+    syncFromStorageOrDom();
+
+    const observer = new MutationObserver(() => {
+      // Si React/Next rehidrata <html data-theme="obsidian"> tras una ruta 404,
+      // restauramos la preferencia guardada en localStorage cuando exista.
+      const stored = readStoredTheme();
+      const domTheme = readDocumentTheme();
+      if (stored && domTheme !== stored) {
+        document.documentElement.dataset.theme = stored;
+        setTheme(stored);
+      } else {
+        setTheme(domTheme);
+      }
+    });
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    window.addEventListener(THEME_CHANGE_EVENT, syncFromDom);
+    window.addEventListener("storage", syncFromStorageOrDom);
+    window.addEventListener("pageshow", syncFromStorageOrDom);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener(THEME_CHANGE_EVENT, syncFromDom);
+      window.removeEventListener("storage", syncFromStorageOrDom);
+      window.removeEventListener("pageshow", syncFromStorageOrDom);
+    };
   }, []);
 
   const handleToggle = () => {
-    const current = theme ?? readDocumentTheme();
+    const current = readDocumentTheme();
     const next: ArtiumTheme = current === "porcelain" ? "obsidian" : "porcelain";
-    document.documentElement.dataset.theme = next;
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       // Ignorar errores de almacenamiento (modo privado o cuotas bloqueadas)
     }
+    document.documentElement.dataset.theme = next;
     setTheme(next);
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   };

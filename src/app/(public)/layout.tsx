@@ -8,7 +8,9 @@ export default function PublicLayout({
 }>) {
   return (
     <div id="top" className="relative flex min-h-screen flex-col">
-      <Navbar />
+      <div className="sticky top-3 z-50 mt-3 w-full px-3 sm:px-6 print:hidden">
+        <Navbar />
+      </div>
       <main className="flex-1">{children}</main>
       <Footer />
     </div>
