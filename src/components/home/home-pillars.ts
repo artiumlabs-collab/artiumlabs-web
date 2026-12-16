@@ -6,39 +6,35 @@ export interface HomeHeroMedia {
   coordinates: string;
 }
 
+export interface HomePillarImage {
+  src: string;
+  width: number;
+  height: number;
+  alt: string;
+  objectPositionClass?: string;
+}
+
+export type HomePillarId = "arte" | "empresas" | "productos" | "academy";
+
+export type HomePillarLayoutVariant =
+  | "gallery-wide"
+  | "architectural-split"
+  | "lab-offset"
+  | "atelier-frame";
+
 export interface HomePillar {
   index: string;
   total: string;
-  id: string;
+  id: HomePillarId;
   anchorId: string;
+  roomCode: string;
+  discipline: string;
   title: string;
-  tag: string;
   description: string;
-  specs: readonly [string, string];
-  statusLabel: string;
-  image: {
-    src: string;
-    width: number;
-    height: number;
-    alt: string;
-    objectPositionClass: string;
-    plateLabel: string;
-  };
-  nextAction: {
-    label: string;
-    href: string;
-  };
-  secondaryAction?: {
-    label: string;
-    href: string;
-  };
-}
-
-export interface HomeRailRoom {
-  id: string;
-  href: string;
-  code: string;
-  label: string;
+  statusLabel: "Próximamente";
+  layoutVariant: HomePillarLayoutVariant;
+  /** Campo opcional listo para conectar fotografía real del taller u obras más adelante. */
+  image?: HomePillarImage;
 }
 
 export interface StudioPrinciple {
@@ -61,111 +57,53 @@ export const ECOSYSTEM_PILLARS: readonly HomePillar[] = [
     total: "04",
     id: "arte",
     anchorId: "pilar-arte",
+    roomCode: "IDAR · 01",
+    discipline: "Colección & Oficio",
     title: "Arte",
-    tag: "Phygital Art",
     description:
-      "Obras originales y piezas de oficio con ficha verificable, cadena de custodia pública y certificación QR y NFC.",
-    specs: ["Certificación IDAR · QR & NFC", "Cadena de custodia pública"],
-    statusLabel: "En montaje · Oleada 1",
-    image: {
-      src: "/images/home/arte.webp",
-      width: 1440,
-      height: 1440,
-      alt: "Pintura al óleo expresionista en tonos carmesí, ocre y azul cobalto con marco dorado clásico exhibida sobre muro de galería con placa museográfica",
-      objectPositionClass: "object-center",
-      plateLabel: "Sala 01 · Colección & Oficio",
-    },
-    nextAction: {
-      label: "Siguiente sala: Empresas",
-      href: "#pilar-empresas",
-    },
+      "Integrará obras originales y piezas de oficio con certificación física-digital IDAR y consulta pública de trazabilidad.",
+    statusLabel: "Próximamente",
+    layoutVariant: "gallery-wide",
   },
   {
     index: "02",
     total: "04",
     id: "empresas",
     anchorId: "pilar-empresas",
+    roomCode: "IDAR · 02",
+    discipline: "Espacio & Marca",
     title: "Empresas",
-    tag: "Enterprise",
     description:
-      "Curaduría institucional, instalaciones interactivas y experiencias digitales diseñadas a medida para organizaciones.",
-    specs: ["Curaduría institucional", "Instalaciones phygital"],
-    statusLabel: "En montaje · Oleada 2",
-    image: {
-      src: "/images/home/empresas.webp",
-      width: 1440,
-      height: 1440,
-      alt: "Estudio multidisciplinario de ladrillo e iluminación natural donde conviven torno cerámico, pintura de caballete y mesa de diseño digital",
-      objectPositionClass: "object-center",
-      plateLabel: "Sala 02 · Estudio Aplicado",
-    },
-    nextAction: {
-      label: "Siguiente sala: Productos",
-      href: "#pilar-productos",
-    },
+      "Reunirá programas de curaduría espacial, instalaciones interactivas y experiencias diseñadas a medida para instituciones y marcas.",
+    statusLabel: "Próximamente",
+    layoutVariant: "architectural-split",
   },
   {
     index: "03",
     total: "04",
     id: "productos",
     anchorId: "pilar-productos",
+    roomCode: "IDAR · 03",
+    discipline: "Instrumentos & Ediciones",
     title: "Productos",
-    tag: "Estudio",
     description:
-      "Kits NFC pre-codificados, objetos de taller y ediciones propias de Artiumlabs con respaldo directo de estudio.",
-    specs: ["Kits NFC pre-codificados", "Ediciones y útiles de taller"],
-    statusLabel: "En montaje · Oleada 1",
-    image: {
-      src: "/images/home/productos.webp",
-      width: 1440,
-      height: 1440,
-      alt: "Mesa de taller en madera con caja metálica de pigmentos, paleta de cerámica, espátula, pinceles atados, papel de algodón y cuaderno de dibujo a grafito",
-      objectPositionClass: "object-center",
-      plateLabel: "Sala 03 · Instrumentos & Ediciones",
-    },
-    nextAction: {
-      label: "Siguiente sala: Academy",
-      href: "#pilar-academy",
-    },
+      "Ofrecerá kits NFC pre-codificados, objetos de taller y ediciones propias de Artiumlabs con respaldo directo del estudio.",
+    statusLabel: "Próximamente",
+    layoutVariant: "lab-offset",
   },
   {
     index: "04",
     total: "04",
     id: "academy",
     anchorId: "pilar-academy",
+    roomCode: "IDAR · 04",
+    discipline: "Formación & Laboratorio",
     title: "Academy",
-    tag: "EdTech",
     description:
-      "Cursos, talleres prácticos y herramientas experimentales para artistas, artesanos y creadores contemporáneos.",
-    specs: ["Talleres y mentoría aplicada", "Laboratorio de herramientas"],
-    statusLabel: "En montaje · Oleada 2/3",
-    image: {
-      src: "/images/home/academy.webp",
-      width: 1440,
-      height: 1440,
-      alt: "Taller luminoso de formación artística con estudiantes pintando sobre mesa de madera y caballete mientras una docente revisa obras en el muro",
-      objectPositionClass: "object-center",
-      plateLabel: "Sala 04 · Formación & Laboratorio",
-    },
-    nextAction: {
-      label: "Manifiesto del estudio",
-      href: "#principios",
-    },
-    secondaryAction: {
-      label: "Volver al inicio",
-      href: "#inicio",
-    },
+      "Abrirá cursos, talleres prácticos y herramientas experimentales para artistas, artesanos y creadores contemporáneos.",
+    statusLabel: "Próximamente",
+    layoutVariant: "atelier-frame",
   },
-] as const;
-
-export const HOME_RAIL_ROOMS: readonly HomeRailRoom[] = [
-  { id: "inicio", href: "#inicio", code: "00", label: "Portada" },
-  ...ECOSYSTEM_PILLARS.map((pillar) => ({
-    id: pillar.anchorId,
-    href: `#${pillar.anchorId}`,
-    code: pillar.index,
-    label: pillar.title,
-  })),
 ] as const;
 
 export const STUDIO_PRINCIPLES: readonly StudioPrinciple[] = [
@@ -173,18 +111,18 @@ export const STUDIO_PRINCIPLES: readonly StudioPrinciple[] = [
     code: "IDAR",
     title: "Autenticidad verificable",
     detail:
-      "Certificación física-digital con código único y trazabilidad pública para cada obra registrada.",
+      "Prepararemos un registro físico-digital con código único para que cada obra cuente con historial público de procedencia y consulta directa.",
   },
   {
-    code: "60 · 30 · 10",
-    title: "Curaduría Obsidian & Porcelain",
+    code: "CURADURÍA",
+    title: "Contemplación en dos atmósferas",
     detail:
-      "Doble atmósfera calibrada a contraste WCAG AA para contemplar obra con precisión de laboratorio.",
+      "Dos ambientes editoriales —cámara oscura de museo y papel claro de laboratorio— concebidos para apreciar cada pieza con calma y legibilidad.",
   },
   {
-    code: "SAT · GT",
-    title: "Operación directa y transparente",
+    code: "TRANSPARENCIA",
+    title: "Acuerdo directo entre partes",
     detail:
-      "Servicio de certificación IDAR y transferencia de titularidad sobre acuerdos directos entre partes.",
+      "La plataforma ofrecerá el Servicio de certificación IDAR y transferencia de titularidad, manteniendo el acuerdo de la obra directamente entre creador y coleccionista.",
   },
 ] as const;
