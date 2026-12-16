@@ -2,61 +2,29 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { NAV_ITEMS } from "./nav-items";
-
-function isActiveRoute(
-  pathname: string,
-  href: string,
-  activeHash: string,
-): boolean {
-  if (href.startsWith("/#")) {
-    return pathname === "/" && activeHash === href.slice(1);
-  }
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function scrollToHomeAnchor(href: string) {
-  if (!href.startsWith("/#")) return;
-  const targetId = href.slice(2);
-  const target = document.getElementById(targetId);
-  if (target) {
-    target.scrollIntoView();
-  }
-}
+import { extractHomeAnchorId, isActiveRoute } from "./nav-utils";
+import {
+  HOME_SECTION_IDS,
+  useActiveHomeSection,
+} from "./useActiveHomeSection";
 
 export function NavLinks() {
   const pathname = usePathname();
-  const [activeHash, setActiveHash] = useState("");
-
-  useEffect(() => {
-    const syncHash = () => {
-      setActiveHash(window.location.hash);
-    };
-
-    syncHash();
-    window.addEventListener("hashchange", syncHash);
-    return () => window.removeEventListener("hashchange", syncHash);
-  }, [pathname]);
+  const activeSection = useActiveHomeSection(HOME_SECTION_IDS, pathname === "/");
 
   return (
     <ul className="flex items-center gap-1.5">
       {NAV_ITEMS.map((item) => {
-        const active = isActiveRoute(pathname, item.href, activeHash);
+        const active = isActiveRoute(item.href, pathname, activeSection);
+        const currentValue =
+          extractHomeAnchorId(item.href) !== null ? "location" : "page";
 
         return (
           <li key={item.id}>
             <Link
               href={item.href}
-              aria-current={active ? "location" : undefined}
-              onClick={() => {
-                if (item.href.startsWith("/#")) {
-                  setActiveHash(item.href.slice(1));
-                  if (pathname === "/") {
-                    scrollToHomeAnchor(item.href);
-                  }
-                }
-              }}
+              aria-current={active ? currentValue : undefined}
               className={
                 active
                   ? "nav-pill-active inline-flex items-center gap-2 rounded-full border px-4 py-2 font-serif-museum text-[15px] font-semibold tracking-wide text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"

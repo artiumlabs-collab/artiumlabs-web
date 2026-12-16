@@ -4,32 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { NAV_ITEMS } from "./nav-items";
-
-function isActiveRoute(
-  pathname: string,
-  href: string,
-  activeHash: string,
-): boolean {
-  if (href.startsWith("/#")) {
-    return pathname === "/" && activeHash === href.slice(1);
-  }
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function scrollToHomeAnchor(href: string) {
-  if (!href.startsWith("/#")) return;
-  const targetId = href.slice(2);
-  const target = document.getElementById(targetId);
-  if (target) {
-    target.scrollIntoView();
-  }
-}
+import { extractHomeAnchorId, isActiveRoute } from "./nav-utils";
+import {
+  HOME_SECTION_IDS,
+  useActiveHomeSection,
+} from "./useActiveHomeSection";
 
 export function MobileMenu() {
   const pathname = usePathname();
   const menuId = useId();
   const [isOpen, setIsOpen] = useState(false);
-  const [activeHash, setActiveHash] = useState("");
+  const activeSection = useActiveHomeSection(HOME_SECTION_IDS, pathname === "/");
 
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -41,18 +26,6 @@ export function MobileMenu() {
       triggerRef.current?.focus();
     }
   }, []);
-
-  // Sincroniza el hash activo y cierra el menú cuando cambia el ancla en /.
-  useEffect(() => {
-    const syncHash = () => {
-      setActiveHash(window.location.hash);
-      setIsOpen(false);
-    };
-
-    setActiveHash(window.location.hash);
-    window.addEventListener("hashchange", syncHash);
-    return () => window.removeEventListener("hashchange", syncHash);
-  }, [pathname]);
 
   // Cierra el menú al cambiar de ruta.
   useEffect(() => {
@@ -168,23 +141,17 @@ export function MobileMenu() {
           <nav aria-label="Navegación móvil">
             <ul className="flex flex-col gap-1">
               {NAV_ITEMS.map((item, index) => {
-                const active = isActiveRoute(pathname, item.href, activeHash);
+                const active = isActiveRoute(item.href, pathname, activeSection);
                 const indexLabel = String(index + 1).padStart(2, "0");
+                const currentValue =
+                  extractHomeAnchorId(item.href) !== null ? "location" : "page";
 
                 return (
                   <li key={item.id}>
                     <Link
                       href={item.href}
-                      aria-current={active ? "location" : undefined}
-                      onClick={() => {
-                        setIsOpen(false);
-                        if (item.href.startsWith("/#")) {
-                          setActiveHash(item.href.slice(1));
-                          if (pathname === "/") {
-                            scrollToHomeAnchor(item.href);
-                          }
-                        }
-                      }}
+                      aria-current={active ? currentValue : undefined}
+                      onClick={() => setIsOpen(false)}
                       className={
                         active
                           ? "nav-pill-active flex min-h-11 items-center justify-between rounded-xl border px-3.5 py-3 font-serif-museum text-base font-semibold tracking-wide text-foreground transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric motion-reduce:transition-none"

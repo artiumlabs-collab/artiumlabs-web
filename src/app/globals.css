@@ -823,6 +823,9 @@ input[type="range"].artium-slider:focus-visible {
 ============================================================================ */
 
 .home-room-canvas {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background-color: var(--background);
 }
 
