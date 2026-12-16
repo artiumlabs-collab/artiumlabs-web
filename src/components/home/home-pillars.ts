@@ -3,7 +3,6 @@ export interface HomeHeroMedia {
   width: number;
   height: number;
   alt: string;
-  caption: string;
   coordinates: string;
 }
 
@@ -14,9 +13,8 @@ export interface HomePillar {
   anchorId: string;
   title: string;
   tag: string;
-  subtitle: string;
   description: string;
-  highlights: readonly [string, string];
+  specs: readonly [string, string];
   statusLabel: string;
   image: {
     src: string;
@@ -26,14 +24,21 @@ export interface HomePillar {
     objectPositionClass: string;
     plateLabel: string;
   };
-  primaryCta: {
+  nextAction: {
     label: string;
     href: string;
   };
-  secondaryCta: {
+  secondaryAction?: {
     label: string;
     href: string;
   };
+}
+
+export interface HomeRailRoom {
+  id: string;
+  href: string;
+  code: string;
+  label: string;
 }
 
 export interface StudioPrinciple {
@@ -47,8 +52,7 @@ export const HOME_HERO_MEDIA: HomeHeroMedia = {
   width: 1920,
   height: 1283,
   alt: "Arroyo de aguas turquesa rodeado de helechos y follaje del bosque nuboso de Alta Verapaz bajo luz natural filtrada",
-  caption: "Territorio de origen · Bosque nuboso de Alta Verapaz",
-  coordinates: "15.47° N · 90.37° W",
+  coordinates: "15.47° N · 90.37° W · Alta Verapaz",
 };
 
 export const ECOSYSTEM_PILLARS: readonly HomePillar[] = [
@@ -59,11 +63,10 @@ export const ECOSYSTEM_PILLARS: readonly HomePillar[] = [
     anchorId: "pilar-arte",
     title: "Arte",
     tag: "Phygital Art",
-    subtitle: "Galería curatorial, artesanías y trazabilidad IDAR",
     description:
-      "Obras originales y piezas de oficio con ficha verificable, cadena de custodia y certificación física-digital mediante QR y chip NFC.",
-    highlights: ["Certificación IDAR · QR & NFC", "Cadena de custodia pública"],
-    statusLabel: "Módulo en montaje · Oleada 1",
+      "Obras originales y piezas de oficio con ficha verificable, cadena de custodia pública y certificación QR y NFC.",
+    specs: ["Certificación IDAR · QR & NFC", "Cadena de custodia pública"],
+    statusLabel: "En montaje · Oleada 1",
     image: {
       src: "/images/home/arte.webp",
       width: 1440,
@@ -72,13 +75,9 @@ export const ECOSYSTEM_PILLARS: readonly HomePillar[] = [
       objectPositionClass: "object-center",
       plateLabel: "Sala 01 · Colección & Oficio",
     },
-    primaryCta: {
-      label: "Siguiente pilar: Empresas",
+    nextAction: {
+      label: "Siguiente sala: Empresas",
       href: "#pilar-empresas",
-    },
-    secondaryCta: {
-      label: "Ver estándares IDAR",
-      href: "#principios",
     },
   },
   {
@@ -88,14 +87,10 @@ export const ECOSYSTEM_PILLARS: readonly HomePillar[] = [
     anchorId: "pilar-empresas",
     title: "Empresas",
     tag: "Enterprise",
-    subtitle: "Soluciones creativas y tecnología aplicada",
     description:
-      "Proyectos curatoriales, instalaciones interactivas y experiencias digitales diseñadas para instituciones y organizaciones.",
-    highlights: [
-      "Curaduría institucional",
-      "Instalaciones y arquitectura phygital",
-    ],
-    statusLabel: "Módulo en montaje · Oleada 2",
+      "Curaduría institucional, instalaciones interactivas y experiencias digitales diseñadas a medida para organizaciones.",
+    specs: ["Curaduría institucional", "Instalaciones phygital"],
+    statusLabel: "En montaje · Oleada 2",
     image: {
       src: "/images/home/empresas.webp",
       width: 1440,
@@ -104,13 +99,9 @@ export const ECOSYSTEM_PILLARS: readonly HomePillar[] = [
       objectPositionClass: "object-center",
       plateLabel: "Sala 02 · Estudio Aplicado",
     },
-    primaryCta: {
-      label: "Siguiente pilar: Productos",
+    nextAction: {
+      label: "Siguiente sala: Productos",
       href: "#pilar-productos",
-    },
-    secondaryCta: {
-      label: "Volver al inicio",
-      href: "#inicio",
     },
   },
   {
@@ -120,11 +111,10 @@ export const ECOSYSTEM_PILLARS: readonly HomePillar[] = [
     anchorId: "pilar-productos",
     title: "Productos",
     tag: "Estudio",
-    subtitle: "Kits NFC, ediciones propias y equipamiento",
     description:
-      "Instrumentos de certificación física, objetos de estudio y ediciones propias de Artiumlabs con respaldo directo.",
-    highlights: ["Kits NFC pre-codificados", "Ediciones y útiles de taller"],
-    statusLabel: "Módulo en montaje · Oleada 1",
+      "Kits NFC pre-codificados, objetos de taller y ediciones propias de Artiumlabs con respaldo directo de estudio.",
+    specs: ["Kits NFC pre-codificados", "Ediciones y útiles de taller"],
+    statusLabel: "En montaje · Oleada 1",
     image: {
       src: "/images/home/productos.webp",
       width: 1440,
@@ -133,13 +123,9 @@ export const ECOSYSTEM_PILLARS: readonly HomePillar[] = [
       objectPositionClass: "object-center",
       plateLabel: "Sala 03 · Instrumentos & Ediciones",
     },
-    primaryCta: {
-      label: "Siguiente pilar: Academy",
+    nextAction: {
+      label: "Siguiente sala: Academy",
       href: "#pilar-academy",
-    },
-    secondaryCta: {
-      label: "Ver estándares IDAR",
-      href: "#principios",
     },
   },
   {
@@ -149,11 +135,10 @@ export const ECOSYSTEM_PILLARS: readonly HomePillar[] = [
     anchorId: "pilar-academy",
     title: "Academy",
     tag: "EdTech",
-    subtitle: "Formación creativa y laboratorio experimental",
     description:
-      "Cursos, talleres prácticos y herramientas creativas para artistas, artesanos y creadores contemporáneos.",
-    highlights: ["Talleres y mentoría aplicada", "Laboratorio de herramientas"],
-    statusLabel: "Módulo en montaje · Oleada 2/3",
+      "Cursos, talleres prácticos y herramientas experimentales para artistas, artesanos y creadores contemporáneos.",
+    specs: ["Talleres y mentoría aplicada", "Laboratorio de herramientas"],
+    statusLabel: "En montaje · Oleada 2/3",
     image: {
       src: "/images/home/academy.webp",
       width: 1440,
@@ -162,15 +147,25 @@ export const ECOSYSTEM_PILLARS: readonly HomePillar[] = [
       objectPositionClass: "object-center",
       plateLabel: "Sala 04 · Formación & Laboratorio",
     },
-    primaryCta: {
-      label: "Explorar principios v3.1",
+    nextAction: {
+      label: "Manifiesto del estudio",
       href: "#principios",
     },
-    secondaryCta: {
+    secondaryAction: {
       label: "Volver al inicio",
       href: "#inicio",
     },
   },
+] as const;
+
+export const HOME_RAIL_ROOMS: readonly HomeRailRoom[] = [
+  { id: "inicio", href: "#inicio", code: "00", label: "Portada" },
+  ...ECOSYSTEM_PILLARS.map((pillar) => ({
+    id: pillar.anchorId,
+    href: `#${pillar.anchorId}`,
+    code: pillar.index,
+    label: pillar.title,
+  })),
 ] as const;
 
 export const STUDIO_PRINCIPLES: readonly StudioPrinciple[] = [

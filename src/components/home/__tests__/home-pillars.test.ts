@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   ECOSYSTEM_PILLARS,
   HOME_HERO_MEDIA,
+  HOME_RAIL_ROOMS,
   STUDIO_PRINCIPLES,
 } from "../home-pillars";
 
@@ -17,7 +18,7 @@ const MAX_WEBP_BYTES = 350 * 1024;
 const FORBIDDEN_404_ROUTES = ["/arte", "/empresas", "/productos", "/academy"];
 
 describe("home-pillars — portadas flotantes, imágenes WebP y enlaces sin 404", () => {
-  it("define los 4 pilares en orden curatorial 01–04 con textos alt editoriales", () => {
+  it("define los 4 pilares en orden curatorial 01–04 con textos alt editoriales y sin jerga v3.1", () => {
     assert.equal(ECOSYSTEM_PILLARS.length, 4);
     assert.deepEqual(
       ECOSYSTEM_PILLARS.map((pillar) => `${pillar.index}:${pillar.id}`),
@@ -29,8 +30,24 @@ describe("home-pillars — portadas flotantes, imágenes WebP y enlaces sin 404"
         pillar.image.alt.length >= 40,
         `El alt editorial de ${pillar.id} debe ser descriptivo`,
       );
-      assert.match(pillar.statusLabel, /Módulo en montaje/i);
+      assert.match(pillar.statusLabel, /En montaje/i);
+      assert.equal(pillar.specs.length, 2);
+      assert.doesNotMatch(
+        `${pillar.title} ${pillar.description} ${pillar.statusLabel} ${pillar.nextAction.label}`,
+        /v3\.1/i,
+      );
     }
+
+    assert.deepEqual(
+      HOME_RAIL_ROOMS.map((room) => room.href),
+      [
+        "#inicio",
+        "#pilar-arte",
+        "#pilar-empresas",
+        "#pilar-productos",
+        "#pilar-academy",
+      ],
+    );
   });
 
   it("sirve todas las imágenes locales en formato .webp optimizado (< 350 KB) dentro de public/images/home", () => {
@@ -68,14 +85,19 @@ describe("home-pillars — portadas flotantes, imágenes WebP y enlaces sin 404"
     ]);
 
     for (const pillar of ECOSYSTEM_PILLARS) {
-      for (const cta of [pillar.primaryCta, pillar.secondaryCta]) {
+      const actions = [
+        pillar.nextAction,
+        ...(pillar.secondaryAction ? [pillar.secondaryAction] : []),
+      ];
+
+      for (const action of actions) {
         assert.ok(
-          !FORBIDDEN_404_ROUTES.includes(cta.href),
-          `CTA "${cta.label}" apunta a ruta 404 en Oleada 0: ${cta.href}`,
+          !FORBIDDEN_404_ROUTES.includes(action.href),
+          `CTA "${action.label}" apunta a ruta 404 en Oleada 0: ${action.href}`,
         );
         assert.ok(
-          validTargets.has(cta.href),
-          `CTA "${cta.label}" apunta a un ancla inexistente: ${cta.href}`,
+          validTargets.has(action.href),
+          `CTA "${action.label}" apunta a un ancla inexistente: ${action.href}`,
         );
       }
     }
